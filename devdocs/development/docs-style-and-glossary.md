@@ -50,8 +50,8 @@ Simplifying must never make a sign, direction, unit, or condition ambiguous.
 
 - *Before:* 「当該ケースの計算に際して、キャンセルの有無はケース間で確認されるため留意されたい。」
 - *After:* 「キャンセルはケースとケースの間で確認されます。実行中のケースが終わってから停止します。」
-- *Before:* 「`stl_path` に記載された相対パスは、コマンドを実行したフォルダではなく、ケーステーブルを包含するフォルダに対して相対的に解釈される。」
-- *After:* 「`stl_path` の相対パスは、コマンドを実行したフォルダではなく、ケーステーブルがあるフォルダを基準にします。」
+- *Before:* 「`stl_path` に記載された相対パスは、コマンドを実行したフォルダではなく、ケース表を包含するフォルダに対して相対的に解釈される。」
+- *After:* 「`stl_path` の相対パスは、コマンドを実行したフォルダではなく、ケース表があるフォルダを基準にします。」
 
 ## 3. Japanese style rules
 
@@ -118,8 +118,9 @@ alternative term and may be adjusted by the owner before translation begins.
 | English | Japanese | Meaning / note |
 |---|---|---|
 | case | ケース | One calculation (one row of a case table). |
-| case table | ケーステーブル | CSV, XLSX, or XLSM input file with one case per row. |
-| flow domain (domain) | 流れ領域† | `FMF` or `Hypersonic`; selects physical model and flow columns. |
+| case table | ケース表 | CSV, XLSX, or XLSM input file with one case per row. |
+| solver | ソルバー | `the FMF solver` / `FMF ソルバー`, `the Hypersonic solver` / `Hypersonic ソルバー`. Avoid "flow domain" or "domain" for this meaning in new or rewritten prose. CLI/GUI names `fmf` and `hypersonic` are unchanged (ADR 0011); where CLI help or GUI still prints `Domain`, quote it as shown until changed. |
+| flow regime | 流れの種類 | The physical flow condition itself (free-molecular vs. hypersonic continuum). |
 | run | 実行 | Running one or more cases (CLI or GUI). |
 | worker | ワーカー | Parallel execution slot (`--workers` / **Workers**). |
 | checkpoint | チェックポイント | Intermediate Summary CSV save during a long run. |
@@ -128,7 +129,7 @@ alternative term and may be adjusted by the owner before translation begins.
 | Diagnostics | **Diagnostics**（診断ログ） | GUI log pane for warnings and errors; keep **Diagnostics** for the UI label. |
 | sectional loads | 断面荷重† | Strip-integrated force and moment coefficients along an axis. |
 | sectional Cp | 断面 Cp | Panel `cp` (or FMF `normal_traction_coeff`) along parallel cut planes. |
-| component | コンポーネント† | One STL file in a multi-STL case (`component_id` `0`, `1`, ...). |
+| component | コンポーネント | One STL file in a multi-STL case (`component_id` `0`, `1`, ...). |
 
 ### Geometry
 
@@ -136,7 +137,7 @@ alternative term and may be adjusted by the owner before translation begins.
 |---|---|---|
 | panel / face | パネル | One triangle of the STL mesh (use 面要素 only if distinguishing mesh topology). |
 | outward normal | 外向き法線 | Unit normal pointing out of the body (`n_out`). |
-| winding | 頂点順序† | Consistent triangle vertex order defining normal direction. |
+| winding | 頂点順序 | Consistent triangle vertex order defining normal direction. |
 | watertight | 閉じたメッシュ | 隙間や穴がないメッシュ; non-watertight meshes warn (`Mesh is not watertight`, kept in English) and still run. |
 | degenerate triangle | 縮退三角形 | Zero-area or collapsed triangle; stops the case with an error. |
 | open surface | 開いた面 | Non-closed mesh such as a flat plate; opposite of 閉じたメッシュ. User must verify normal side. |
@@ -145,7 +146,7 @@ alternative term and may be adjusted by the owner before translation begins.
 
 | English | Japanese | Meaning / note |
 |---|---|---|
-| angle of attack | 迎角† | Pitch angle relative to flow (`alpha_deg` in `beta_sin`/`beta_tan`). |
+| angle of attack | 迎角 | Pitch angle relative to flow (`alpha_deg` in `beta_sin`/`beta_tan`). |
 | sideslip (angle) | 横滑り角 | Lateral flow angle (`beta_or_bank_deg` in `beta_sin`/`beta_tan`). |
 | bank (angle) | バンク角 | Roll angle about `+X_STL` (`beta_or_bank_deg` in `bank` mode). |
 | reference area | 代表面積 | `Aref_m2`, used to normalize force and moment coefficients. |
@@ -155,23 +156,23 @@ alternative term and may be adjusted by the owner before translation begins.
 | stability axes | 安定軸 | Body axes rotated by `alpha_stability_deg`; used for `CD` and `CL`. |
 | STL frame / STL axes | STL 座標系 / STL 軸 | Coordinate system of the input STL; zero-attitude flow is along `+X_STL`. |
 | axial force | 軸力 | Body-axis force along `-X_body` (`CA`). |
-| normal force | 垂直力† | Body-axis force along `-Z_body` (`CN`). |
+| normal force | 垂直力 | Body-axis force along `-Z_body` (`CN`). |
 | side force | 横力 | Body-axis force along `+Y_body` (`CY`). |
 | lift | 揚力 | Stability-axis lift (`CL`). |
 | drag | 抗力 | Stability-axis drag (`CD`). |
-| traction | 表面力† | Local load per unit area on a panel (`traction_coeff_stl`). |
-| normal traction | 法線表面力† | Pressure-like component opposite outward normal (`normal_traction_coeff`). |
-| tangential traction | 接線表面力† | Shear (friction) component along in-plane flow (`tangential_traction_coeff`, FMF only). |
+| traction | 表面力 | Local load per unit area on a panel (`traction_coeff_stl`). |
+| normal traction | 法線表面力 | Pressure-like component opposite outward normal (`normal_traction_coeff`). |
+| tangential traction | 接線表面力 | Shear (friction) component along in-plane flow (`tangential_traction_coeff`, FMF only). |
 | pressure coefficient | 圧力係数 | Dimensionless local surface pressure `Cp` (`cp`). |
 | windward / leeward | 風上側 / 風下側 | Panel facing into the flow ($\mu > 0$) vs away from it ($\mu \le 0$). |
-| ray shielding | レイ遮蔽† | Geometric occlusion test (`shielding_on=1`, FMF and Hypersonic) that zeros traction on hidden panels. |
-| `leeward_eq=shield` | 風下側 `Cp = 0`（`leeward_eq=shield`） | Hypersonic leeward rule setting `Cp = 0` by panel orientation; **not** ray shielding (`shielding_on=1`). |
+| ray shielding | 遮蔽 | Geometric occlusion test (`shielding_on=1`, FMF and Hypersonic). Explain on first use: 「遮蔽（ほかの部分の陰になり、流れが直接当たらないパネルの荷重を 0 にする処理）」. Reserve 遮蔽 for `shielding_on`; never use it for `leeward_eq=shield`. English stays "ray shielding". |
+| `leeward_eq=shield` | 風下側 `Cp = 0`（`leeward_eq=shield`） | Hypersonic leeward rule setting `Cp = 0` by panel orientation; **not** ray shielding (`shielding_on=1`). Never call this 遮蔽. |
 | speed ratio | 速度比 | Molecular speed ratio `S = V_inf / sqrt(2 R Ti)` (FMF Mode A). |
 | wall temperature | 壁面温度 | Surface temperature `Tw_K`; FMF uses it as reflected molecular temperature. |
 | diffuse reflection | 拡散反射 | Sentman assumption: molecules re-emit diffusely with complete thermal accommodation (`T_r = T_w`). |
-| Newtonian / Modified Newtonian | ニュートン近似 / 修正ニュートン近似† | Impact pressure models (`newtonian`, `modified_newtonian`); avoid ニュートン法 (Newton–Raphson). |
-| tangent wedge | タンジェントウェッジ法† | Local 2D weak oblique-shock pressure model (`tangent_wedge`). |
-| tangent cone | タンジェントコーン法† | Local Taylor–Maccoll conical-flow pressure model (`tangent_cone`). |
+| Newtonian / Modified Newtonian | ニュートン流近似 / 修正ニュートン流近似 | Impact pressure models (`newtonian`, `modified_newtonian`); avoid ニュートン法 (Newton–Raphson). |
+| tangent wedge | Tangent Wedge 法 | Local 2D weak oblique-shock pressure model (`tangent_wedge`). [森田・土屋（東京大学）](https://jaxa.repo.nii.ac.jp/record/3500/files/AA1630031025.pdf) writes 「Tangent Wedge 法」 in running text. Explain on first use: パネルの傾きと同じ角度のくさびに当たる流れで圧力を見積もる方法. |
+| tangent cone | Tangent Cone 法 | Local Taylor–Maccoll conical-flow pressure model (`tangent_cone`). No Japanese source was found for Tangent Cone, so it follows the same pattern as Tangent Wedge 法. Explain on first use: パネルの傾きと同じ角度の円錐に当たる流れで圧力を見積もる方法. |
 | Prandtl–Meyer expansion | プラントル・マイヤー膨張 | Isentropic leeward expansion model (`prandtl_meyer`), bounded by vacuum `Cp`. |
 | detached shock | 離脱衝撃波 | Shock detached above max turning angle; note that tangent methods use a continuous pressure interpolation to `Cp_max`, not a detached-shock solution. |
 
@@ -180,7 +181,8 @@ alternative term and may be adjusted by the owner before translation begins.
 - [ ] Numbers, units, signs, defaults, and validity conditions (e.g., `Mach > 1`, `0–1000 km`, `(-180°, 180°]`) match between English and Japanese.
 - [ ] All fixed identifiers (CSV columns, VTP fields, CLI options, literal values, file names) remain verbatim in English.
 - [ ] Every GUI label matches the actual UI verbatim in **bold**, with a short Japanese gloss on first use where helpful.
-- [ ] Glossary terms are used consistently (one Japanese term per concept); `leeward_eq=shield` is clearly distinguished from ray shielding (`shielding_on=1`).
+- [ ] Glossary terms are used consistently (one Japanese term per concept); `leeward_eq=shield` is clearly distinguished from ray shielding (`shielding_on=1`), and 遮蔽 is reserved for `shielding_on`.
+- [ ] New or rewritten prose uses "solver" / ソルバー (not "flow domain" or "domain") and "flow regime" / 流れの種類 for the physical condition.
 - [ ] Japanese text uses です・ます調, everyday words (no avoided kanji compounds), and natural sentence structure rather than word-for-word translation.
 - [ ] Internal implementation details stay in `devdocs/`, and `docs/` has no links into `devdocs/`.
 - [ ] Ownership and link checks pass: `uv run pytest tests/unit/test_documentation_ownership.py`.
