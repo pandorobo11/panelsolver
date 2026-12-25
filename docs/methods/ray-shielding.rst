@@ -13,7 +13,7 @@ Key points
   upstream (opposite the flow direction) against the whole vehicle mesh.
 - **Simple example:** imagine two flat plates placed one behind the other along
   the flow. A ray cast upstream from the rear plate hits the front plate, so
-  the rear plate is marked shielded and its local traction is set to exact
+  the rear plate is marked shielded and its local traction is set to exactly
   zero.
 - **All components participate:** the test checks every STL component in the
   case, so one component can shield another.
@@ -62,7 +62,7 @@ component. The first hit determines the result: when that hit is a face other
 than the source panel, the source panel is marked ray-shielded. The resulting
 mask depends on the entire case geometry and the resolved flow direction.
 
-A ray-shielded panel gets an exact-zero local traction vector and therefore
+The local traction vector of a ray-shielded panel is exactly zero, so it
 contributes zero force and moment. This face-center first-hit approximation
 excludes multiple reflections and flow interactions between surfaces.
 

@@ -196,7 +196,7 @@ and the tangential traction component is
    \boldsymbol\tau\mathbin{\boldsymbol\cdot}\hat{\boldsymbol t}.
 
 At normal incidence the in-plane direction is undefined and the tangential
-component is set to exact zero. Random molecular thermal motion produces finite
+component is set to exactly zero. Random molecular thermal motion produces finite
 traction at grazing incidence and a response extending into negative local
 angles.
 

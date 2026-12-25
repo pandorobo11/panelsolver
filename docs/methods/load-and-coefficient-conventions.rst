@@ -1,9 +1,9 @@
 Load and coefficient conventions
 ================================
 
-This page defines how local panel loads are represented, integrated into whole-vehicle
-and component forces and moments, and normalized into dimensionless
-coefficients for both the FMF and Hypersonic solvers. See the :doc:`FMF solver
+This page defines how both solvers represent local panel loads, add them up into
+forces and moments for the whole vehicle and each component, and turn these into
+dimensionless coefficients. See the :doc:`FMF solver
 page <fmf>` for the Sentman equations, the :doc:`Hypersonic solver page
 <hypersonic>` for pressure-model equations, and the :doc:`VTP reference
 <../reference/vtp>` for array shapes and data types.
@@ -112,10 +112,11 @@ force (positive along ``+Y_body`` / ``+Y_STL``), and ``CN`` is normal force
 Stability-axis force coefficients
 ---------------------------------
 
-**Stability axes** are the body axes rotated about ``+Y_body`` by the derived
-stability angle :math:`\alpha_{\mathrm{stab}}` (the angle of the flow's XZ
-projection, defined in :ref:`Coordinate and attitude conventions
-<stability-angle-and-numerical-boundaries>`). Drag and lift are the
+**Stability axes** are the body axes turned about the body Y axis until the X
+axis points straight against the flow's projection onto the XZ plane. The size
+of this turn is the stability angle :math:`\alpha_{\mathrm{stab}}`, defined in
+:ref:`Coordinate and attitude conventions
+<stability-angle-and-numerical-boundaries>`. Drag and lift are the
 stability-axis force coefficients obtained from body-axis ``CA`` and ``CN``:
 
 .. math::

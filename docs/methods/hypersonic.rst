@@ -21,7 +21,7 @@ integration are the same for every choice.
    * - Selector
      - Surface and physical model
      - Mach requirement
-     - Where it stops being valid
+     - Limits
    * - ``windward_eq=newtonian``
      - Windward panels. Impact-momentum estimate (:math:`C_p=2` at normal
        incidence), independent of Mach and :math:`\gamma`.
@@ -158,7 +158,7 @@ ratio :math:`\gamma`:
    \frac{p-p_\infty}{\tfrac12\rho_\infty V_\infty^2}
    =
    \frac{2}{\gamma M_\infty^2}
-   \left(\frac{p}{p_\infty}-1\right),
+   \left(\frac{p}{p_\infty}-1\right).
 
 The local panel pressure coefficient is stored as ``cp``. For panel :math:`j`,
 it produces a local traction vector :math:`\boldsymbol{\tau}_j` acting opposite
@@ -270,10 +270,6 @@ applies the normal-shock pressure jump to the shock-normal Mach number
    =
    \frac{2}{\gamma M_\infty^2}
    \left(\frac{p_2}{p_\infty}-1\right).
-
-Above the maximum attached turning angle, this attached oblique-shock branch is
-replaced by the :ref:`detached-branch continuation
-<detached-branch-continuation>`.
 
 Tangent cone
 ~~~~~~~~~~~~
