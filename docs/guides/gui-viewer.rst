@@ -1,18 +1,25 @@
 Viewing results in the GUI
 ==========================
 
-The Viewer shows the surface result (VTP file) of one case: the geometry,
-colored by a value such as ``Cp`` on each panel. Run your cases first as
-described in :ref:`Using the GUI <run-cases>`.
+The **Viewer** shows the 3D surface result (VTP file) of one case, coloring
+each panel by a chosen surface value (a **scalar**, such as ``Cp`` or
+``Theta [deg]``). Run your cases first as described in :ref:`Using the GUI
+<run-cases>`.
 
 Select a result
 ---------------
 
-After a run, the Viewer shows the result of the first selected case. Selecting
-another row shows that case's result, if its VTP exists in ``outputs/`` and was
-made from the current case settings. Panel Solver checks this with the case ID
-and the ``case_signature`` stored in the file. If the file is missing or was
-made from different settings, the Viewer explains why nothing is shown.
+After a run finishes, the **Viewer** refreshes automatically only if the first
+requested case wrote a VTP file. If that first case had ``save_vtp_on=0`` or
+its VTP write failed, select another row explicitly to inspect its result.
+
+Selecting any row loads ``<input folder>/outputs/<case_id>.vtp`` automatically
+when that file is a **matching file**—meaning its stored ``case_id`` and
+``case_signature`` match the row's current inputs. This works even if the
+latest run had ``save_vtp_on=0`` (that flag controls writing, not loading). To
+confirm that the latest run wrote the VTP, check ``vtp_path`` in the Summary
+CSV. If the file is missing or was made from different settings, the **Viewer**
+explains why nothing is shown.
 
 .. image:: ../assets/screenshots/gui-result.png
    :alt: Panel Solver Viewer showing the newt_pm cube result colored by Cp
@@ -61,9 +68,9 @@ range. The scalar names match these :doc:`VTP fields <../reference/vtp>`:
 
 **Range:** enter a minimum and maximum to fix the color limits, for example to
 compare several cases on the same scale. Leave a box empty to set that limit
-automatically, or choose **Auto range** to clear both. If the text is not a
-valid number, the box is marked, and its tooltip explains why the automatic
-limit is used.
+automatically, or choose **Auto range** to clear both. If either box contains
+invalid text or a nonfinite number, the box is marked with a tooltip and
+**both** limits revert to automatic scaling.
 
 **Display:**
 
@@ -114,34 +121,35 @@ black in dark mode. **White** or **Black** keep that color in this window. Text
 and axes switch to a contrasting color, and saved images use the same
 background.
 
+**Comparing cases and checking geometry:** to compare cases fairly, choose one
+camera view (such as **Upstream** or **-X -Y +Z**), set fixed **Range**
+limits, and step through rows in the case table. To verify mesh orientation,
+scale, and open-surface normals on a new vehicle, check **Upstream**,
+**Downstream**, **STL index**, **Area [m^2]**, and **Theta [deg]** as described
+in :ref:`Orient, scale, and check the STL <orient-and-scale-the-stl>`.
+
 .. _smooth-color-distributions:
 
 Smooth color distributions
 --------------------------
 
-By default each panel shows one constant color. Turn on **Smooth colors** in the
-Display row to blend the colors across panel edges, which can make the overall
-distribution easier to see. Turn off **Show edges** as well for an uninterrupted
-surface.
+Use **Smooth colors** in the Display row to see broad patterns across the
+surface, and turn it off to inspect individual panel values and sharp changes.
+Turn off **Show edges** as well for an uninterrupted surface.
 
-Smooth colors only changes the picture. The calculated values and all output
-files stay the same, and automatic color limits still come from the original
-panel values, so the color scale does not jump when you switch.
+Smooth colors only changes the picture—calculated values, output files, and
+automatic color limits are unchanged. Keep these limits in mind:
 
-Keep in mind:
-
-- Blending can lower peaks and blur sudden changes. Turn it off to see the true
-  panel values.
-- Colors are not blended between different STL parts, between shielded and
-  unshielded panels, or across sharp edges (more than about 30 degrees).
-- The color bar title shows **(interpolated)** while it is on, also in saved
-  images.
-- **Shielded**, **STL index**, and other on/off values are never blended; the
-  option is disabled for them.
-- If blending fails for a result, the Viewer shows panel values instead, notes
-  this on the color bar, and logs the reason in Diagnostics.
-- Blending does not fix mesh orientation. Fix inconsistent normals before you
-  run the calculation.
+- Blending can lower peaks and blur sudden changes.
+- Colors are not blended across different STL parts, across shielded and
+  unshielded panels, or across sharp edges (more than about 30°).
+- The color bar title shows **(interpolated)** while it is on (including in
+  saved images).
+- **Shielded**, **STL index**, and other on/off fields are never blended.
+- If blending fails for a result, the **Viewer** falls back to panel values,
+  notes this on the color bar, and logs the reason in **Diagnostics**.
+- Blending does not repair inconsistent mesh normals; fix normals before
+  running.
 
 Save images
 -----------
@@ -155,11 +163,10 @@ file. You can change the folder and name. Characters that are not allowed in
 file names are replaced.
 
 **Save Selected Images...** saves one image for each selected case, colored by
-the current scalar. Cases whose VTP is missing or does not match the current
-case settings are skipped and listed in Diagnostics. The suggested folder is
-``<input folder>/outputs/images``. Existing images are kept: a number is added
-to the new file name instead.
-
-If the suggested ``images`` folder does not exist yet, it is created when the
-save dialog opens, so the dialog can start inside it. If you cancel or save
-elsewhere, the folder is removed again as long as it is still empty.
+the current scalar. Unlike running calculations—where selecting no rows runs
+all cases—batch image export requires at least one selected row **and** at
+least one existing VTP among the selected rows; otherwise the button is
+disabled. Selected cases whose VTP is missing or does not match the current
+case settings are skipped and listed in **Diagnostics**. The suggested image
+folder is ``<input folder>/outputs/images``. Existing images are kept: a number
+is added to the new file name instead.
