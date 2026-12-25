@@ -283,7 +283,7 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         shift = QtCore.Qt.KeyboardModifier.ShiftModifier
         parts = {"pinned": (table.frozen, 0), "scrolling": (table, 1)}
 
-        def press_and_move(part, rows, modifier):
+        def press_and_move(part, rows, modifier, release=True):
             view, column = parts[part]
             positions = [
                 view.visualRect(table.model().index(row, column)).center()
@@ -304,14 +304,20 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
                         modifier,
                     ),
                 )
-            QtTest.QTest.mouseRelease(view.viewport(), left, modifier, positions[-1])
+            if release:
+                QtTest.QTest.mouseRelease(
+                    view.viewport(), left, modifier, positions[-1]
+                )
 
         def click(part, row, modifier=QtCore.Qt.KeyboardModifier.NoModifier):
             press_and_move(part, [row], modifier)
 
-        def drag(part, first, last):
+        def drag(part, first, last, release=True):
             press_and_move(
-                part, range(first, last + 1), QtCore.Qt.KeyboardModifier.NoModifier
+                part,
+                range(first, last + 1),
+                QtCore.Qt.KeyboardModifier.NoModifier,
+                release,
             )
 
         def selected():
@@ -339,6 +345,13 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
                         self.assertEqual(list(range(top + 2, top + 6)), selected())
                         click(second, top + 4, shift)
                         self.assertEqual(list(range(top + 2, top + 5)), selected())
+                        # A dialog opened during a drag receives the release.
+                        drag(first, top + 2, top + 5, release=False)
+                        click(second, top + 7)
+                        QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Up)
+                        self.assertEqual([top + 6], selected())
+                        click(second, top + 4, shift)
+                        self.assertEqual(list(range(top + 4, top + 7)), selected())
 
     def test_frozen_cells_align_in_both_themes_after_resize_and_scroll(self):
         previous = self.app.styleSheet()

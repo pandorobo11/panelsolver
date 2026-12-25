@@ -356,7 +356,16 @@ class _SharedRangeMixin:
         extends = QtCore.QItemSelectionModel.SelectionFlag.Current
         if not self.selectionCommand(index, event) & extends:
             self._range_table().set_range_start(index)
+        self._range_table().end_lost_drag(self)
         super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        table = self._range_table()
+        table.moving_view = self
+        try:
+            super().mouseMoveEvent(event)
+        finally:
+            table.moving_view = table
 
     def setSelection(self, rect, command) -> None:
         start = self._range_table().range_start()
@@ -400,6 +409,7 @@ class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
 
     def __init__(self) -> None:
         self._range_start = QtCore.QPersistentModelIndex()
+        self.moving_view = self
         super().__init__()
         self.frozen = _PinnedView(self)
         self.frozen.setProperty("workbenchPinned", True)
@@ -462,15 +472,18 @@ class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
         if index.isValid():
             self._range_start = QtCore.QPersistentModelIndex(index)
 
+    def end_lost_drag(self, pressed) -> None:
+        """Forget a drag in the other view whose release went to a dialog."""
+        dragging = QtWidgets.QAbstractItemView.State.DragSelectingState
+        for view in (self, self.frozen):
+            if view is not pressed and view.state() == dragging:
+                view.setState(QtWidgets.QAbstractItemView.State.NoState)
+
     def currentChanged(self, current, previous) -> None:
         super().currentChanged(current, previous)
-        # Qt's own rule, asked of both views: either one can be extending a range
-        # by Shift or by a drag.
+        # Qt's own rule, asked of the view that moves the current row by a drag.
         extends = QtCore.QItemSelectionModel.SelectionFlag.Current
-        if not any(
-            view.selectionCommand(current, None) & extends
-            for view in (self, self.frozen)
-        ):
+        if not self.moving_view.selectionCommand(current, None) & extends:
             self.set_range_start(current)
 
     def _resize_pinned(self, column: int, _old: int, size: int) -> None:
