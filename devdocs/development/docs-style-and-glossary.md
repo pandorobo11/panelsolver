@@ -118,7 +118,7 @@ Use one Japanese term per concept.
 |---|---|---|
 | case | ケース | One calculation (one row of a case table). |
 | case table | ケース表 | CSV, XLSX, or XLSM input file with one case per row. |
-| solver | ソルバー | `the FMF solver` / `FMF ソルバー`, `the Hypersonic solver` / `Hypersonic ソルバー`. Avoid "flow domain" or "domain" for this meaning in new or rewritten prose. CLI/GUI names `fmf` and `hypersonic` are unchanged (ADR 0011); where CLI help or GUI still prints `Domain`, quote it as shown until changed. |
+| solver | ソルバー | `the FMF solver` / `FMF ソルバー`, `the Hypersonic solver` / `Hypersonic ソルバー`. Avoid "flow domain" or "domain" for this meaning in new or rewritten prose. CLI/GUI names `fmf` and `hypersonic` are unchanged (ADR 0011). |
 | flow regime | 流れの種類 | The physical flow condition itself (free-molecular vs. hypersonic continuum). |
 | run | 実行 | Running one or more cases (CLI or GUI). |
 | worker | ワーカー | Parallel execution slot (`--workers` / **Workers**). |
