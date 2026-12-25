@@ -340,13 +340,58 @@ class _PinnedDelegate(QtWidgets.QStyledItemDelegate):
             option.state &= ~QtWidgets.QStyle.StateFlag.State_Active
 
 
-class _PinnedView(QtWidgets.QTableView):
+class _SharedRangeMixin:
+    """Start Shift ranges at one row shared by the table and its pinned view.
+
+    Qt keeps the start of a range separately in each view. A start clicked in
+    another column has no position in the pinned view, where that column is
+    hidden, so Qt would extend the range from the top visible row instead.
+    """
+
+    def _range_table(self) -> "FrozenCaseTable":
+        raise NotImplementedError
+
+    def mousePressEvent(self, event) -> None:
+        index = self.indexAt(event.position().toPoint())
+        extends = QtCore.QItemSelectionModel.SelectionFlag.Current
+        if not self.selectionCommand(index, event) & extends:
+            self._range_table().set_range_start(index)
+        self._range_table().end_lost_drag(self)
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        table = self._range_table()
+        table.moving_view = self
+        try:
+            super().mouseMoveEvent(event)
+        finally:
+            table.moving_view = None
+
+    def setSelection(self, rect, command) -> None:
+        start = self._range_table().range_start()
+        if (
+            start.isValid()
+            and command & QtCore.QItemSelectionModel.SelectionFlag.Current
+            and QtGui.QGuiApplication.keyboardModifiers()
+            & QtCore.Qt.KeyboardModifier.ShiftModifier
+        ):
+            if self.isColumnHidden(start.column()):
+                start = start.siblingAtColumn(0)
+            # Qt passes the pointer or new current cell as the second corner.
+            rect = QtCore.QRect(self.visualRect(start).center(), rect.bottomRight())
+        super().setSelection(rect, command)
+
+
+class _PinnedView(_SharedRangeMixin, QtWidgets.QTableView):
     """Follow the parent table's focus without a Qt focus proxy.
 
     PySide records a focus proxy as a child of the proxying widget. Using the
     parent as proxy makes an ownership cycle, on which PySide 6.12.1 loops
     forever in the next call that returns a child, such as verticalHeader().
     """
+
+    def _range_table(self) -> "FrozenCaseTable":
+        return self.parent()
 
     def initViewItemOption(self, option) -> None:
         super().initViewItemOption(option)
@@ -359,10 +404,12 @@ class _PinnedView(QtWidgets.QTableView):
         self.parent().setFocus(event.reason())
 
 
-class FrozenCaseTable(QtWidgets.QTableWidget):
+class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
     """One case model and selection with a pinned first-column view."""
 
     def __init__(self) -> None:
+        self._range_start = QtCore.QPersistentModelIndex()
+        self.moving_view = None
         super().__init__()
         self.frozen = _PinnedView(self)
         self.frozen.setProperty("workbenchPinned", True)
@@ -414,6 +461,31 @@ class FrozenCaseTable(QtWidgets.QTableWidget):
         self.model().columnsInserted.connect(self.refresh_frozen)
         self.model().columnsRemoved.connect(self.refresh_frozen)
         self.frozen.hide()
+
+    def _range_table(self) -> "FrozenCaseTable":
+        return self
+
+    def range_start(self) -> QtCore.QModelIndex:
+        return QtCore.QModelIndex(self._range_start)
+
+    def set_range_start(self, index: QtCore.QModelIndex) -> None:
+        if index.isValid():
+            self._range_start = QtCore.QPersistentModelIndex(index)
+
+    def end_lost_drag(self, pressed) -> None:
+        """Forget a drag in the other view whose release went to a dialog."""
+        dragging = QtWidgets.QAbstractItemView.State.DragSelectingState
+        for view in (self, self.frozen):
+            if view is not pressed and view.state() == dragging:
+                view.setState(QtWidgets.QAbstractItemView.State.NoState)
+
+    def currentChanged(self, current, previous) -> None:
+        super().currentChanged(current, previous)
+        # Qt's own rule, asked of the view that moves the current row by a drag.
+        extends = QtCore.QItemSelectionModel.SelectionFlag.Current
+        view = self.moving_view or self
+        if not view.selectionCommand(current, None) & extends:
+            self.set_range_start(current)
 
     def _resize_pinned(self, column: int, _old: int, size: int) -> None:
         if column == 0:
