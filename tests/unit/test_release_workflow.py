@@ -42,18 +42,29 @@ class ReleaseWorkflowTests(unittest.TestCase):
     def test_source_and_installed_checks_keep_platform_coverage(self) -> None:
         self.assertFalse(self.needs("test"))
         self.assertEqual(
-            {"ubuntu", "windows", "macos"},
+            {"ubuntu", "windows"},
             {
                 os.split("-", 1)[0]
                 for os in self.jobs["test"]["strategy"]["matrix"]["os"]
             },
         )
         self.assertEqual(
-            {"windows", "macos"},
+            {"windows"},
             {
                 os.split("-", 1)[0]
                 for os in self.jobs["installed-wheel"]["strategy"]["matrix"]["os"]
             },
+        )
+        for name in ("test", "installed-wheel"):
+            macos = self.jobs[f"{name}-macos"]
+            self.assertTrue(macos["runs-on"].startswith("macos-"))
+            self.assertEqual(self.jobs[name]["steps"], macos["steps"])
+            self.assertEqual(self.needs(name), self.needs(f"{name}-macos"))
+        # Pull requests run the macOS tests; only the wheel smoke waits for main.
+        self.assertNotIn("if", self.jobs["test-macos"])
+        self.assertEqual(
+            "github.event_name != 'pull_request'",
+            self.jobs["installed-wheel-macos"]["if"],
         )
         self.assertTrue(self.jobs["clean-install"]["runs-on"].startswith("ubuntu-"))
         for name in ("test", "installed-wheel"):
@@ -80,7 +91,9 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 "smoke_installed_wheel.py" in command for command in self.commands(name)
             )
         }
-        self.assertEqual({"installed-wheel", "clean-install"}, smoke_owners)
+        self.assertEqual(
+            {"installed-wheel", "installed-wheel-macos", "clean-install"}, smoke_owners
+        )
         for name in smoke_owners:
             self.assertTrue({"quality", "distribution-build"} <= self.needs(name))
             smoke = [
@@ -243,7 +256,10 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(expected_success, run.returncode == 0, run.stderr)
-        self.assertTrue({"test", "artifact"} <= self.needs("release"))
+        # A missing macOS runner must not block a merge, but it must block a release.
+        macos = {"test-macos", "installed-wheel-macos"}
+        self.assertFalse(macos & prerequisites)
+        self.assertTrue({"test", "artifact"} | macos <= self.needs("release"))
         self.assertEqual(
             "startsWith(github.ref, 'refs/tags/v')", self.jobs["release"]["if"]
         )

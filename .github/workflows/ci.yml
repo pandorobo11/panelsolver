@@ -52,9 +52,8 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-15
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &test-steps
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -89,6 +88,14 @@ jobs:
         run: >-
           uv run --no-sync python scripts/probe_scheduler_lifecycle.py
           --iterations 10 --timeout-seconds 90
+
+  # GitHub often has no free macOS arm64 runner and then fails the job after about
+  # 15 minutes. This job is therefore not required for merging. A release
+  # still needs it, both in the tag run and in the CI run on main that the tag run checks.
+  test-macos:
+    name: test (macos-15)
+    runs-on: macos-15
+    steps: *test-steps
 
   distribution-build:
     runs-on: ubuntu-latest
@@ -185,9 +192,8 @@ jobs:
       matrix:
         os:
           - windows-latest
-          - macos-15
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &installed-wheel-steps
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
@@ -220,6 +226,14 @@ jobs:
         run: >-
           uv run --no-sync python scripts/smoke_installed_wheel.py .
           --dist-dir dist
+
+  # Only on main and release tags, to save scarce macOS runners on pull requests.
+  installed-wheel-macos:
+    name: installed-wheel (macos-15)
+    if: github.event_name != 'pull_request'
+    needs: [distribution-build, quality]
+    runs-on: macos-15
+    steps: *installed-wheel-steps
 
   clean-install:
     needs: [distribution-build, quality]
@@ -283,7 +297,7 @@ jobs:
           PY
 
   release:
-    needs: [test, artifact]
+    needs: [test, test-macos, installed-wheel-macos, artifact]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

@@ -50,10 +50,15 @@ release archives, after installing the exact wheel with its declared dependencie
 and `rayaccel` extra in an empty environment outside the checkout.
 
 The required `artifact` gate runs even when a prerequisite fails or is skipped,
-and explicitly requires quality, distribution production, and all installed-wheel
-validation to succeed. Release requires both this gate and all source test jobs.
-The protected-main contexts remain `test (ubuntu-latest)`,
-`test (windows-latest)`, `test (macos-15)`, and `artifact`.
+and explicitly requires quality, distribution production, and the Windows and
+Ubuntu installed-wheel validation to succeed. The protected-main contexts are
+`test (ubuntu-latest)`, `test (windows-latest)`, and `artifact`.
+
+The macOS jobs do not block merging, because GitHub often has no free macOS arm64
+runner and then fails the job after about 15 minutes. `test (macos-15)` still runs
+on pull requests; `installed-wheel (macos-15)` runs only on `main` and tags.
+Release requires the `artifact` gate and all source test and macOS jobs. If no
+runner was available, rerun the failed jobs, on `main` as well as on the tag.
 
 CI runs on pull requests, pushes to `main`, and `v*` release tags. A newer PR run
 cancels the obsolete run for that PR; main and tag runs use distinct groups.
