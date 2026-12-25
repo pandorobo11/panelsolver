@@ -23,28 +23,30 @@ internals. Write in plain, everyday language in both English and Japanese.
 - **Explain a technical term once.** Define kept terms at their main section or
   in `docs/reference/glossary.md`, then reuse the term and link when helpful.
 - **`docs/` vs `devdocs/`.** Put user tasks, input/output contracts, physical
-  equations, and model limits in `docs/`. Put internal architecture, worker and
-  cache behavior, and implementation edge cases in `devdocs/` (such as
-  `devdocs/architecture/detailed-user-behavior.md`). Never link from `docs/`
-  into `devdocs/`.
+  equations, and model limits in `docs/`. Put internal architecture, worker
+  scheduling and cache internals, and implementation edge cases in `devdocs/`
+  (such as `devdocs/architecture/detailed-user-behavior.md`). Never link from
+  `docs/` into `devdocs/`.
 - **One concept, one term.** Use the glossary term consistently; do not vary
   synonyms for style.
 
 ### Before and after examples
+
+Simplifying must never make a sign, direction, unit, or condition ambiguous.
 
 **English** (based on `docs/methods/ray-shielding.md` and
 `docs/reference/summary-csv.md`):
 
 - *Before:* "The resolved unit freestream direction points in the direction in
   which the freestream travels."
-- *After:* "The unit flow vector points in the direction of the oncoming flow."
+- *After:* "The unit flow vector points the way the flow travels (downstream)."
 - *Before:* "Monotonic elapsed time over the same per-case interval, including
   optional VTP handling and excluding the final batch Summary CSV write."
 - *After:* "Elapsed time for this case, including writing its VTP file (if
   enabled) but not the final Summary CSV."
 
-**Japanese** (based on `docs/guides/batch-runs.md` and
-`docs/guides/preparing-cases.md`):
+**Japanese** (made-up stiff translations of `docs/guides/batch-runs.md` and
+`docs/guides/preparing-cases.md`, followed by plain Japanese):
 
 - *Before:* 「当該ケースの計算に際して、キャンセルの有無はケース間で確認されるため留意されたい。」
 - *After:* 「キャンセルはケースとケースの間で確認されます。実行中のケースが終わってから停止します。」
@@ -135,9 +137,9 @@ alternative term and may be adjusted by the owner before translation begins.
 | panel / face | パネル | One triangle of the STL mesh (use 面要素 only if distinguishing mesh topology). |
 | outward normal | 外向き法線 | Unit normal pointing out of the body (`n_out`). |
 | winding | 頂点順序† | Consistent triangle vertex order defining normal direction. |
-| watertight | 水密† | Closed mesh with no gaps or holes; non-watertight meshes warn but still run. |
+| watertight | 閉じたメッシュ | 隙間や穴がないメッシュ; non-watertight meshes warn (`Mesh is not watertight`, kept in English) and still run. |
 | degenerate triangle | 縮退三角形 | Zero-area or collapsed triangle; stops the case with an error. |
-| open surface | 開いた面† | Non-closed mesh such as a flat plate; user must verify normal side. |
+| open surface | 開いた面 | Non-closed mesh such as a flat plate; opposite of 閉じたメッシュ. User must verify normal side. |
 
 ### Aerodynamics and physical models
 
