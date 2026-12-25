@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -16,6 +18,8 @@ from xml.etree import ElementTree
 from panelsolver.docs_site import (
     _AUDITED_DOCUMENTATION_BUILD_DEPENDENCIES,
     DocumentationSite,
+    _publish_site,
+    _references_file,
     build_documentation_site,
     validate_documentation_page,
 )
@@ -43,35 +47,6 @@ def _source_math_counts(markdown: str) -> Counter[str]:
     assert delimiters % 2 == 0, "Unpaired inline math delimiter"
     counts["inline"] = delimiters // 2
     return counts
-
-
-_NAVIGATION_ENVIRONMENT = """
-var timers = [];
-var handlers = {};
-var window = {
-  location: {hash: '#current'},
-  setTimeout: function (callback) { timers.push(callback); },
-  SphinxRtdTheme: {Navigation: {
-    linkScroll: false,
-    win: {
-      off: function (name) { delete handlers[name]; return this; },
-      one: function (name, callback) { handlers[name] = callback; return this; }
-    }
-  }}
-};
-function fireHashChange() {
-  Object.keys(handlers).forEach(function (name) {
-    if (name.split('.')[0] === 'hashchange') {
-      var callback = handlers[name];
-      delete handlers[name];
-      callback();
-    }
-  });
-}
-function flushTimers() {
-  timers.splice(0).forEach(function (callback) { callback(); });
-}
-"""
 
 
 class _ResourceParser(HTMLParser):
@@ -123,17 +98,18 @@ class DocumentationSiteTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_navigation_registers_every_document_once(self) -> None:
-        from mkdocs.config import load_config
-
-        def pages(node):
-            if isinstance(node, str):
-                yield node
-            else:
-                for child in node.values() if isinstance(node, dict) else node:
-                    yield from pages(child)
-
-        nav = load_config(config_file=str(ROOT / "mkdocs.yml"))["nav"]
-        registered = list(pages(nav))
+        index = (ROOT / "docs/index.md").read_text(encoding="utf-8")
+        trees = re.findall(
+            r"^```\{toctree\}\n(.*?)^```", index, re.MULTILINE | re.DOTALL
+        )
+        registered = ["index.md"]
+        for tree in trees:
+            self.assertIn(":hidden:", tree)
+            for line in tree.splitlines():
+                if line and not line.startswith(":"):
+                    match = re.fullmatch(r".+ <([^>]+)>", line)
+                    self.assertIsNotNone(match, line)
+                    registered.append(match[1] + ".md")
         self.assertEqual(len(registered), len(set(registered)))
         home = _ResourceParser()
         home.feed((self.site / "index.html").read_text(encoding="utf-8"))
@@ -144,6 +120,190 @@ class DocumentationSiteTests(unittest.TestCase):
             for path in (ROOT / "docs").rglob("*.md")
         }
         self.assertEqual(set(registered), sources)
+
+    def test_offline_search_uses_local_index_without_fetching_results(self) -> None:
+        search = (self.site / "search.html").read_text(encoding="utf-8")
+        self.assertIn('src="searchindex.js"', search)
+        self.assertTrue((self.site / "searchindex.js").is_file())
+        options = (self.site / "_static/documentation_options.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("SHOW_SEARCH_SUMMARY: false", options)
+        for name in (".buildinfo", ".doctrees", "objects.inv", "genindex.html"):
+            self.assertFalse((self.site / name).exists())
+
+    def test_repeated_build_is_byte_identical(self) -> None:
+        second = Path(self.temporary.name) / "second"
+        second.mkdir()
+        (second / ".DS_Store").touch()
+        (second / "404.html").touch()
+        inherited = {
+            "READTHEDOCS": "True",
+            "READTHEDOCS_VERSION": "latest",
+            "SPHINXOPTS": "-D language=ja",
+            "LANGUAGE": "ja",
+            "LC_MESSAGES": "ja_JP",
+            "DOCUTILSCONFIG": "missing.cfg",
+        }
+        with (
+            patch.dict(os.environ, inherited),
+            patch("subprocess.run", wraps=subprocess.run) as run,
+        ):
+            build_documentation_site(ROOT, second)
+        self.assertFalse(inherited.keys() & run.call_args.kwargs["env"].keys())
+
+        def contents(site):
+            return {
+                path.relative_to(site): path.read_bytes()
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+
+        first_files = contents(self.site)
+        second_files = contents(second)
+        self.assertEqual(first_files.keys(), second_files.keys())
+        for path, data in first_files.items():
+            self.assertTrue(data == second_files[path], str(path))
+
+    def test_unsafe_destinations_are_rejected_before_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            regular = root / "file"
+            regular.touch()
+            hidden = root / "hidden"
+            (hidden / "sub/.git").mkdir(parents=True)
+            for site in (regular, hidden):
+                with self.subTest(site=site), patch("subprocess.run") as run:
+                    with self.assertRaisesRegex(RuntimeError, "Refusing"):
+                        build_documentation_site(ROOT, site)
+                    run.assert_not_called()
+            self.assertTrue(regular.is_file())
+            self.assertTrue((hidden / "sub/.git").is_dir())
+
+    @unittest.skipUnless(
+        os.name == "nt" or hasattr(os, "chflags"), "no native hidden flag"
+    )
+    def test_natively_hidden_file_is_never_deleted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            note = site / "old/local-notes.txt"
+            note.parent.mkdir(parents=True)
+            note.touch()
+            if os.name == "nt":
+                subprocess.run(["attrib", "+H", str(note)], check=True)
+            else:
+                os.chflags(note, stat.UF_HIDDEN)
+            with (
+                patch("subprocess.run") as run,
+                self.assertRaisesRegex(RuntimeError, "hidden entry"),
+            ):
+                build_documentation_site(ROOT, site)
+            run.assert_not_called()
+            self.assertTrue(note.exists())
+
+    def test_backup_cleanup_failure_keeps_the_published_site(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            staged = root / "work/site"
+            staged.mkdir(parents=True)
+            (staged / "index.html").touch()
+            site = root / "manual"
+            site.mkdir()
+            (site / "old").touch()
+            with (
+                patch("shutil.rmtree", side_effect=PermissionError("locked")),
+                self.assertWarnsRegex(RuntimeWarning, "could not remove"),
+            ):
+                _publish_site(staged, site)
+            self.assertTrue((site / "index.html").exists())
+            self.assertTrue((root / "work.backup/old").exists())
+
+    def test_excluded_file_check_matches_references_not_prose(self) -> None:
+        for data in (
+            b'<img src="_static/file.png">',
+            b"url(file.png)",
+            b"'file.png?v=1'",
+        ):
+            with self.subTest(data=data):
+                self.assertTrue(_references_file(data, "file.png"))
+        for data in (b"Save as profile.png", b"<code>file.png</code>"):
+            with self.subTest(data=data):
+                self.assertFalse(_references_file(data, "file.png"))
+
+    def test_linked_destination_is_never_replaced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target"
+            target.mkdir()
+            (target / "keep").touch()
+            site = root / "site"
+            if os.name == "nt":
+                subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(site), str(target)], check=True
+                )
+            else:
+                site.symlink_to(target, target_is_directory=True)
+            with (
+                patch("subprocess.run") as run,
+                self.assertRaisesRegex(RuntimeError, "Refusing"),
+            ):
+                build_documentation_site(ROOT, site)
+            run.assert_not_called()
+            self.assertTrue((target / "keep").exists())
+
+    def test_failed_publish_restores_old_site(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "manual"
+            destination.mkdir()
+            (destination / "old").touch()
+            rename = Path.rename
+
+            def fail_install(source, target):
+                if target == destination and (source / "index.html").exists():
+                    raise OSError("publish failed")
+                return rename(source, target)
+
+            with (
+                patch.object(Path, "rename", fail_install),
+                self.assertRaisesRegex(OSError, "publish failed"),
+            ):
+                build_documentation_site(ROOT, destination)
+            self.assertEqual(list(destination.iterdir()), [destination / "old"])
+
+    def test_sphinx_warnings_and_invalid_math_leave_destination_intact(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="docs source ü ") as temporary:
+            root = Path(temporary)
+            (root / "docs").mkdir()
+            (root / "src").mkdir()
+            shutil.copytree(ROOT / "docs/_templates", root / "docs/_templates")
+            for path in ("docs/conf.py", "src/panelsolver_docs_math.py"):
+                shutil.copyfile(ROOT / path, root / path)
+            path = Path("docs/assets/stylesheets")
+            shutil.copytree(ROOT / path, root / path)
+            for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            (root / "THIRD_PARTY_LICENSES").mkdir()
+            site = root / "site"
+            site.mkdir()
+            (site / "old").touch()
+            for content, message in (
+                ("[broken](missing.md)", "missing"),
+                ("```math\nx\n\nLost paragraph", r"index\.md:3: Unclosed math fence"),
+                (
+                    '<script src="_static/english-stemmer.js"></script>',
+                    "english-stemmer.js",
+                ),
+                (r"$\unknowncommand{x}$", "Invalid LaTeX"),
+            ):
+                (root / "docs/index.md").write_text(
+                    "# Test\n\n" + content, encoding="utf-8"
+                )
+                with (
+                    self.subTest(content=content),
+                    self.assertRaisesRegex(RuntimeError, message),
+                ):
+                    build_documentation_site(root, site)
+                self.assertEqual(list(site.iterdir()), [site / "old"])
 
     def test_site_preserves_legal_files(self) -> None:
         self.assertEqual(
@@ -206,8 +366,8 @@ class DocumentationSiteTests(unittest.TestCase):
                     self.assertTrue(target.is_file(), target)
                     referenced.add(target.resolve())
             for required in (
-                "assets/stylesheets/panelsolver-docs.css",
-                "assets/javascripts/panelsolver-docs.js",
+                "_static/panelsolver-docs.css",
+                "_static/styles/pydata-sphinx-theme.css",
             ):
                 self.assertIn((self.site / required).resolve(), referenced, str(html))
         for css in self.site.rglob("*.css"):
@@ -222,47 +382,6 @@ class DocumentationSiteTests(unittest.TestCase):
                     self.assertEqual("", split.scheme)
                     self.assertEqual("", split.netloc)
                     self.assertTrue((css.parent / unquote(split.path)).is_file())
-
-    def assert_navigation_unlocks_at_the_right_time(self, javascript: str) -> None:
-        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6 import QtQml, QtWidgets
-
-        # Keep a QApplication, rather than QCoreApplication, so GUI tests can reuse it.
-        self.__class__.app = (
-            QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-        )
-        for changed_hash in (True, False):
-            with self.subTest(changed_hash=changed_hash):
-                engine = QtQml.QJSEngine()
-
-                def evaluate(source, current_engine=engine):
-                    value = current_engine.evaluate(source)
-                    self.assertFalse(value.isError(), value.toString())
-                    return value.toVariant()
-
-                evaluate(_NAVIGATION_ENVIRONMENT)
-                evaluate(javascript)
-                evaluate("window.SphinxRtdTheme.Navigation.hashChange()")
-                self.assertTrue(evaluate("window.SphinxRtdTheme.Navigation.linkScroll"))
-                if changed_hash:
-                    evaluate("window.location.hash = '#next'")
-                evaluate("flushTimers()")
-                self.assertEqual(
-                    changed_hash,
-                    evaluate("window.SphinxRtdTheme.Navigation.linkScroll"),
-                )
-                if changed_hash:
-                    evaluate("fireHashChange()")
-                    self.assertFalse(
-                        evaluate("window.SphinxRtdTheme.Navigation.linkScroll")
-                    )
-                self.assertEqual(0, evaluate("Object.keys(handlers).length"))
-
-    def test_project_javascript_releases_link_scroll_on_hash_change(self) -> None:
-        javascript = (self.site / "assets/javascripts/panelsolver-docs.js").read_text(
-            encoding="utf-8"
-        )
-        self.assert_navigation_unlocks_at_the_right_time(javascript)
 
     def test_internal_links_resolve_from_file_urls(self) -> None:
         parsed: dict[Path, _ResourceParser] = {}

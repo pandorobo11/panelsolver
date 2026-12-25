@@ -32,7 +32,7 @@ SVG plots, or verify that they are synchronized with the current models:
 
 ```bash
 uv sync --locked --extra rayaccel --group docs
-uv run --no-sync mkdocs build --strict
+uv run --no-sync python scripts/build_docs.py
 uv run --no-sync python scripts/generate_docs_angle_response_plots.py
 uv run --no-sync python scripts/generate_docs_angle_response_plots.py --check
 ```
@@ -77,7 +77,7 @@ The modes contain:
 - **quick:** Ruff format check, Ruff lint, the six-file mypy boundary, and
   `pytest -m "not slow"`;
 - **standard (default):** the same quality checks, the unfiltered pytest suite,
-  generated US1976 and documentation-plot checks, strict MkDocs, and `uv build`;
+  generated US1976 and documentation-plot checks, strict Sphinx, and `uv build`;
 - **full:** standard plus the scheduler lifecycle stress probe, wheel/sdist and
   isolated sdist-rebuild verification, and the installed-wheel smoke in a
   temporary clean virtual environment.
@@ -107,7 +107,7 @@ uv run --no-sync ruff check src tests scripts hatch_build.py
 uv run --no-sync mypy src/panelsolver/core/contracts.py src/panelsolver/core/execution.py src/panelsolver/models/registry.py src/panelsolver/app/execution.py src/panelsolver/api.py src/panelsolver/__init__.py
 uv run --no-sync python scripts/generate_us1976_sentman_table.py --check
 uv run --no-sync python scripts/generate_docs_angle_response_plots.py --check
-uv run --no-sync mkdocs build --strict
+uv run --no-sync python scripts/build_docs.py
 uv build
 ```
 

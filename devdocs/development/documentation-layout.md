@@ -1,6 +1,9 @@
 # User documentation layout
 
-The MkDocs navigation owns the current page inventory. Each section's canonical
+The hidden Sphinx toctrees in `docs/index.md` own the page inventory.
+The PyData sidebar renders all five sections through
+`docs/_templates/site-navigation.html`. Check both color modes over `file://`.
+Each section's canonical
 pages live directly in its corresponding directory; `docs/index.md` is the home
 page. Keep navigation labels and page headings independent of file placement.
 
@@ -64,6 +67,6 @@ locations.
 `tests/unit/test_docs_site.py` checks section ownership, exact agreement between
 the navigation and Markdown page inventory, all generated local links/fragments,
 local image and stylesheet resources, and prerendered MathML. Run
-`python scripts/check.py` for the standard gate, including strict MkDocs and
+`python scripts/check.py` for the standard gate, including strict Sphinx and
 distribution builds. Verify that the wheel and release docs archive contain the
 full generated page set and no removed compatibility pages.

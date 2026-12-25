@@ -151,7 +151,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         for required in (
             "generate_us1976_sentman_table.py --check",
             "generate_docs_angle_response_plots.py --check",
-            "mkdocs build --strict",
+            "python scripts/build_docs.py",
             "verify-distributions",
             "create-release-archives",
             "dry-run",
@@ -183,7 +183,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertEqual(upload["path"], downloaded["path"])
                 for forbidden in (
                     "uv build",
-                    "mkdocs build",
+                    "python scripts/build_docs.py",
                     "create-release-archives",
                 ):
                     self.assertFalse(any(forbidden in command for command in commands))

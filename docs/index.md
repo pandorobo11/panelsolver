@@ -85,3 +85,61 @@ The [compatibility and versioning policy](about/compatibility.md) lists what is
 supported between releases. Data sources and licenses are in
 [US1976 data provenance](about/us1976-data-provenance.md) and
 [License and third-party notices](about/license-and-third-party-notices.md).
+
+```{toctree}
+:hidden:
+:caption: Getting started
+
+Installation <getting-started/installation>
+Quickstart <getting-started/quickstart>
+Examples <getting-started/examples>
+```
+
+```{toctree}
+:hidden:
+:caption: Guides
+
+Preparing cases <guides/preparing-cases>
+Using the GUI <guides/gui>
+Viewing results in the GUI <guides/gui-viewer>
+Using the CLI <guides/cli>
+Sectional loads and Cp <guides/sectional>
+Batch runs and recovery <guides/batch-runs>
+Troubleshooting <guides/troubleshooting>
+```
+
+```{toctree}
+:hidden:
+:caption: Reference
+
+FMF case table <reference/fmf-case-table>
+Hypersonic case table <reference/hypersonic-case-table>
+Sectional definition CSV <reference/sectional-definitions>
+Summary CSV <reference/summary-csv>
+VTP <reference/vtp>
+Sectional load CSV <reference/sectional-loads-csv>
+Sectional Cp CSV <reference/sectional-cp-csv>
+Python API <reference/python-api>
+Environment variables <reference/environment-variables>
+Glossary <reference/glossary>
+```
+
+```{toctree}
+:hidden:
+:caption: Methods
+
+Coordinate and attitude conventions <methods/coordinate-and-attitude-conventions>
+Load and coefficient conventions <methods/load-and-coefficient-conventions>
+FMF / Sentman model <methods/fmf>
+Hypersonic pressure methods <methods/hypersonic>
+Ray shielding <methods/ray-shielding>
+```
+
+```{toctree}
+:hidden:
+:caption: About
+
+Compatibility and versioning <about/compatibility>
+US1976 data provenance <about/us1976-data-provenance>
+License and third-party notices <about/license-and-third-party-notices>
+```
