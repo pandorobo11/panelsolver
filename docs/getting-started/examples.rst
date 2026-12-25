@@ -81,7 +81,7 @@ Models** is Hypersonic only.
    * - **Shielding**
      - ``fmf/shielding.csv``, ``hypersonic/shielding.csv``
      - Two plates, one behind the other
-     - Ray shielding off and on. With shielding on, the rear plate is occluded,
+     - Ray shielding off and on. With shielding on, the rear plate is blocked,
        carries zero load, and the total force is halved.
 
 Sectional examples
@@ -126,7 +126,7 @@ What to look for
 - **Components:** compare the ``component`` rows against the ``total`` row, and
   check ``component_stl_path`` to identify each part.
 - **Shielding:** compare ``shielded_faces`` and the coefficients between the
-  two rows. In the **Viewer**, color by **Shielded** to see the occluded
+  two rows. In the **Viewer**, color by **Shielded** to see the blocked
   panels.
 - **Sectional Loads, Sectional Cp:** compare the three angles. As angle of
   attack grows, strip loads and panel values shift toward the windward

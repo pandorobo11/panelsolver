@@ -12,9 +12,9 @@ moment coefficients on a vehicle represented by a triangle mesh (STL). It evalua
 each panel using a fast local aerodynamic model and integrates those panel
 loads into whole-vehicle and per-part coefficients.
 
-It is an engineering panel-method tool, not a Navier–Stokes CFD solver. It does
-not model boundary layers, heat transfer, or real-gas chemistry. See
-:ref:`Choosing a solver <choosing-a-solver>` for what each solver includes.
+This is a fast engineering estimate, not a CFD solution of the flow around the
+vehicle. See :ref:`Choosing a solver <choosing-a-solver>` for what each solver
+includes and leaves out.
 
 One row is one case
 -------------------
@@ -43,7 +43,7 @@ coordinate frame and length unit.
 
 When one part of a vehicle can block the flow from reaching another part, you
 can turn on **ray shielding** (``shielding_on=1``). Ray shielding sets the load
-on occluded panels to zero; see :doc:`Ray shielding <../methods/ray-shielding>`.
+on blocked panels to zero; see :doc:`Ray shielding <../methods/ray-shielding>`.
 
 Solver and flow regime
 ----------------------

@@ -91,9 +91,9 @@ already positioned relative to each other. Panel Solver applies one
 - **Area [m^2]**: confirm panel areas match your expected vehicle size (a
   1000× scale mistake changes areas by 10⁶).
 - **Theta [deg]**: confirm panels facing into the flow show values above 90°
-  (180° when facing straight into the flow). On an open plate, if the
-  front-facing side shows values below 90°, the plate's normals are reversed
-  and must be flipped in your CAD or mesh tool.
+  (180° when facing straight into the flow). If an open plate that should face
+  the flow shows values below 90°, its normals point the wrong way. Flip them
+  in your CAD or mesh tool.
 
 .. _choose-reference-quantities:
 
@@ -210,7 +210,7 @@ All angles in case tables are in degrees. ``attitude_input`` selects how
      - Your data gives two tangent angles
    * - ``bank``
      - Total angle between flow and ``+X_stl`` (any finite angle)
-     - Bank (roll) angle about ``+X_stl`` (any finite angle)
+     - Bank (roll) angle of that flow direction (any finite angle)
      - Your data gives total angle of attack and roll angle
 
 If ``attitude_input`` is omitted or blank, ``beta_sin`` is used. Older versions
@@ -245,8 +245,6 @@ Common rules checked on every case table:
   ``Lref_Cn_m`` must be greater than zero.
 - Use ``0`` or ``1`` for ``shielding_on`` and ``save_vtp_on``.
 - ``ray_backend`` must be ``auto``, ``rtree``, or ``embree``.
-- Extra columns must not share a name with any Summary CSV result column (such
-  as ``CD`` or ``scope``).
 - Removed columns ``save_npz_on`` and ``out_dir`` are rejected; delete them
   from older tables.
 - When a case runs, each STL mesh must be non-empty, have finite coordinates,

@@ -27,10 +27,9 @@ Before using a Summary CSV, check these columns:
   ``component`` rows.
 
 In the GUI, selecting a row loads an existing VTP from ``outputs/`` whenever
-its ``case_id`` and ``case_signature`` match the current case—even if the
-latest run had ``save_vtp_on=0`` or used an equivalent periodic angle such as
-380° instead of 20°. Use ``vtp_path`` in the Summary CSV to confirm that a VTP
-was written by the latest run.
+its ``case_id`` and ``case_signature`` match the current case, even if the
+latest run had ``save_vtp_on=0``. To confirm that the latest run wrote the VTP,
+check ``vtp_path`` in the Summary CSV.
 
 If a run was cancelled or failed partway through, the Summary CSV may hold only
 the last checkpoint, with cases in completion order instead of case-table
@@ -176,7 +175,7 @@ where loads act on the mesh:
 - **Geometry and shielding checks:** color by **Theta [deg]** (``theta_deg``,
   the angle between each panel's outward normal and the flow direction, from 0°
   to 180°; a panel facing straight into the flow has ``theta_deg = 180°``) and
-  **Shielded** (``shielded``, ``1`` for panels occluded by ray shielding).
+  **Shielded** (``shielded``, ``1`` for panels that ray shielding found blocked).
 
 Each VTP also stores ``C_face_stl``, the per-panel force-coefficient vector in
 STL axes after multiplying local traction by ``area_m2 / Aref_m2``. Summing
@@ -225,14 +224,14 @@ Sectional runs produce separate CSV files (:doc:`Sectional loads and Cp
 Common mistakes
 ---------------
 
-- Mixing up ``CL`` and ``Cl``: ``CL`` is stability-axis lift; ``Cl`` is
+- **Mixing up** ``CL`` **and** ``Cl``\ **:** ``CL`` is stability-axis lift; ``Cl`` is
   body-axis rolling moment.
 - **Double-counting multi-part cases:** summing all rows of a Summary CSV
   without filtering ``scope=total`` adds components on top of the total.
 - **Mistaking an older matching VTP for fresh output:** a matching file in
   ``outputs/`` can load in the Viewer even when ``save_vtp_on=0``. Check
   ``vtp_path`` in the Summary CSV to confirm the latest run wrote it.
-- Confusing ``leeward_eq=shield`` with ray shielding: in Hypersonic,
+- **Confusing** ``leeward_eq=shield`` **with ray shielding:** in Hypersonic,
   ``leeward_eq=shield`` sets ``cp = 0`` on panels facing away from or parallel
   to the flow (``theta_deg <= 90°``). It does not trace rays or hide panels
   behind another part; that requires ``shielding_on=1``.
