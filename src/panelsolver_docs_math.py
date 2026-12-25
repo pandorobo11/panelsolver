@@ -1,63 +1,55 @@
-"""MkDocs extension that renders LaTeX to self-contained MathML at build time."""
+"""Prerender MyST math as offline MathML during Sphinx HTML builds."""
 
-from __future__ import annotations
+import re
+from xml.etree import ElementTree
 
+from docutils import nodes
 from latex2mathml.converter import convert
-from markdown import Markdown
-from markdown.extensions import Extension
-from markdown.inlinepatterns import InlineProcessor
-from markdown.preprocessors import Preprocessor
+from markdown_it import MarkdownIt
+from sphinx.errors import ExtensionError
 
 
-def _mathml(latex: str, *, display: str) -> str:
+def _render(translator, node, display):
+    latex = node.astext().strip()
     try:
-        return convert(latex.strip(), display=display)
+        markup = convert(latex, display=display)
+        root = ElementTree.fromstring(markup)
+        text = "".join(root.itertext()).strip()
+        if (
+            not text
+            or root.find(".//{*}merror") is not None
+            or re.search(r"\\[A-Za-z]", text)
+        ):
+            raise ValueError("empty or unresolved MathML")
     except Exception as exc:
-        preview = " ".join(latex.strip().split())[:120]
-        raise RuntimeError(
-            f"Could not render documentation math {preview!r}: {exc}"
-        ) from exc
+        raise ExtensionError(f"Invalid LaTeX {latex!r}: {exc}") from exc
+    translator.body.append(markup)
+    raise nodes.SkipNode
 
 
-class _MathFencePreprocessor(Preprocessor):
-    def run(self, lines: list[str]) -> list[str]:
-        rendered: list[str] = []
-        index = 0
-        while index < len(lines):
-            if lines[index].strip() != "```math":
-                rendered.append(lines[index])
-                index += 1
-                continue
-            start = index + 1
-            index = start
-            while index < len(lines) and lines[index].strip() != "```":
-                index += 1
-            if index == len(lines):
-                raise RuntimeError(f"Unclosed documentation math fence at line {start}")
-            rendered.extend(
-                ("", _mathml("\n".join(lines[start:index]), display="block"), "")
-            )
-            index += 1
-        return rendered
+def visit_inline(translator, node):
+    _render(translator, node, "inline")
 
 
-class _InlineMathProcessor(InlineProcessor):
-    def handleMatch(self, match, data):
-        del data
-        mathml = _mathml(match.group(1), display="inline")
-        placeholder = self.md.htmlStash.store(mathml)
-        return placeholder, match.start(0), match.end(0)
+def visit_block(translator, node):
+    _render(translator, node, "block")
 
 
-class OfflineMathExtension(Extension):
-    def extendMarkdown(self, md: Markdown) -> None:
-        md.preprocessors.register(_MathFencePreprocessor(md), "offline_math_fence", 30)
-        md.inlinePatterns.register(
-            _InlineMathProcessor(r"(?<!\\)\$(?!\$)(.+?)(?<!\\)\$", md),
-            "offline_inline_math",
-            185,
-        )
+def _check_math_fences(app, docname, source):
+    # CommonMark accepts EOF as a closing fence. A closed token spans
+    # its content plus two delimiter lines, even inside a list or quote.
+    for token in MarkdownIt().parse(source[0]):
+        if token.type == "fence" and token.info.strip() == "math":
+            start, end = token.map
+            if end - start != len(token.content.splitlines()) + 2:
+                path = app.env.doc2path(docname)
+                raise ExtensionError(f"{path}:{start + 1}: Unclosed math fence")
 
 
-def makeExtension(**kwargs) -> OfflineMathExtension:
-    return OfflineMathExtension(**kwargs)
+def setup(app):
+    app.connect("source-read", _check_math_fences)
+    app.add_html_math_renderer(
+        "mathml",
+        inline_renderers=(visit_inline, None),
+        block_renderers=(visit_block, None),
+    )

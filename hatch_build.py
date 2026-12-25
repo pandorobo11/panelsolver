@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
+import runpy
+import tempfile
 from pathlib import Path
 
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
@@ -17,9 +17,10 @@ class CustomBuildHook(BuildHookInterface):
         if self.target_name != "wheel":
             return
         root = Path(self.root)
-        site_dir = root / ".hatch-build" / "panelsolver-docs-site"
-        builder = _load_module(root / "src" / "panelsolver" / "docs_site.py")
-        builder.build_documentation_site(root, site_dir)
+        self._docs = tempfile.TemporaryDirectory(prefix="panelsolver-wheel-")
+        site_dir = Path(self._docs.name) / "site"
+        builder = runpy.run_path(str(root / "src" / "panelsolver" / "docs_site.py"))
+        builder["build_documentation_site"](root, site_dir)
         force_include = build_data.setdefault("force_include", {})
         force_include[str(site_dir)] = "panelsolver/_docs_site"
         examples_dir = root / "examples"
@@ -34,15 +35,6 @@ class CustomBuildHook(BuildHookInterface):
                 continue
             force_include[str(source)] = f"panelsolver/_examples/{relative.as_posix()}"
 
-
-def _load_module(path: Path):
-    spec = importlib.util.spec_from_file_location(
-        "panelsolver_build_docs_site",
-        path,
-    )
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Could not load documentation builder: {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    def finalize(self, version, build_data, artifact_path):
+        if self.target_name == "wheel":
+            self._docs.cleanup()

@@ -37,7 +37,7 @@ SHA-256 digest.
 
 Installed-wheel, clean-install, and release jobs download the internal
 `panelsolver-dist-${{ github.run_id }}` artifact, verify it, and reuse it. They
-must not run `uv build`, `mkdocs build`, or rebuild either ZIP. The sdist rebuild
+must not run `uv build`, `python scripts/build_docs.py`, or rebuild either ZIP. The sdist rebuild
 is an isolated verification artifact and is never published in place of the
 original wheel.
 
@@ -74,7 +74,7 @@ Wheel verification checks the packaged offline documentation and its required
 solver pages, required packaged examples, project name/version and publication
 metadata, license and third-party notice files, and the audited theme-asset
 license mapping. It also rejects developer or removed documentation and rejects
-MkDocs or LaTeX-to-MathML tooling in runtime requirements. Those tools are
+Sphinx or LaTeX-to-MathML tooling in runtime requirements. Those tools are
 exact-pinned build/development dependencies because the generated static assets,
 MathML, and third-party license inventory are part of the audited release
 artifact contract.
@@ -82,7 +82,7 @@ artifact contract.
 Sdist verification instead checks the source inputs needed for an isolated wheel
 rebuild. The sdist build configuration includes the project source and examples;
 verification requires the complete regular-file trees under `docs/` and
-`devdocs/`, `mkdocs.yml`, documentation build support, `hatch_build.py`, key
+`devdocs/`, `docs/conf.py`, documentation build support, `hatch_build.py`, key
 project source and example inputs, the deterministic US1976 generator and
 generated source, the pinned PDAS reference snapshot, and the root legal files.
 The isolated rebuild then verifies the resulting wheel through the wheel checks

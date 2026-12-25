@@ -3,3 +3,5 @@ examples/geometry/*.stl text eol=lf
 # Sphere-cone is binary; text newline conversion would corrupt its triangle data.
 examples/geometry/sphere_cone.stl -text -eol
 THIRD_PARTY_LICENSES/*.txt whitespace=-trailing-space
+# Release verification compares the wheel plots with the checkout byte for byte.
+docs/assets/plots/*.svg text eol=lf

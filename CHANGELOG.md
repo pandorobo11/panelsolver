@@ -14,6 +14,8 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 - A blank or comma-only `--cases` now stops with an error. Omit `--cases` to run all cases.
 
+- The offline manual has a new look with dark mode and full-text search.
+
 - The CLI help, CLI run summary, and GUI **Help > About** now say "solver"
   instead of "domain" for the choice between FMF and Hypersonic. The `fmf` and
   `hypersonic` command names are unchanged.

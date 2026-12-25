@@ -132,8 +132,8 @@ REPOSITORY_STEPS = (
         ),
     ),
     Step(
-        "Strict MkDocs build",
-        ("uv", "run", "--no-sync", "mkdocs", "build", "--strict"),
+        "Strict Sphinx build",
+        ("uv", "run", "--no-sync", "python", "scripts/build_docs.py"),
     ),
     Step("Build distributions", ("uv", "build")),
 )
