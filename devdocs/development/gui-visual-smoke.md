@@ -7,8 +7,10 @@ GUI.
 
 ## Prerequisites
 
-Use Python 3.12 or 3.13 on macOS while the Qt 6.9.0 workaround is in place.
-Prepare the locked local environment from the repository root:
+macOS 14 or newer and Python 3.12 or newer are required. On Apple Silicon Macs,
+the optional `rayaccel` extra still requires Python 3.12 or 3.13 and macOS 15 or
+newer (`embreex4` packages exist only for those). Python 3.12 is the CI
+baseline. Prepare the locked local environment from the repository root:
 
 ```bash
 uv sync --locked --python 3.12 --extra rayaccel --group docs
@@ -234,46 +236,41 @@ workaround and not a replacement for focused automated tests.
 
 ## macOS table accessibility dependency
 
-macOS uses PySide6/Qt 6.9.0 until the upstream fix for
-[QTBUG-149612](https://bugreports.qt.io/browse/QTBUG-149612) is released and
-validated. Newer Qt builds can delete a live table's accessibility interface
-when native synthesized rows/cells are inspected and the selection changes.
-This affects a plain `QTableWidget` as well as the Cases table; the native crash
-does not originate in the solver or VTK. The pending
-[Qt fix](https://codereview.qt-project.org/c/qt/qtbase/+/765434) corrects ownership
-of those synthesized elements. Other platforms retain the Qt 6 version range.
+macOS requires `pyside6>=6.12.1,<7`, while Windows and Linux stay at
+`pyside6>=6.9.3,<7`. Do not lower the macOS lower bound below 6.12.1, and keep
+normal table accessibility enabled.
 
-PySide6 6.9.0 declares `Requires-Python: >=3.9,<3.14`, so the current macOS
-environment is Python 3.12–3.13. `pip` rejects macOS installation on Python
-3.14 or newer. Successful universal locking does not establish support for
-those versions; see the [uv caveat in setup and testing](setup-and-testing.md#set-up).
+Qt had two native table-accessibility crashes on macOS:
 
-`tests/gui/test_macos_accessibility.py` exercises the actual Cocoa bridge in an
-isolated normal-display process, including the pinned Case ID view and repeated
-model/selection changes. It requires WindowServer access, but does not require
-Computer Use or external accessibility permissions. The same probe crashes
-with Qt 6.11.2 and 6.12.0 and passes with Qt 6.9.0. Offscreen or Python-only
-accessibility checks do not exercise the failing native ownership path.
+- **QTBUG-134784** (cell lifetime): reading native cell values and then
+  destroying the table crashes on Qt 6.9.0. It is fixed in Qt 6.9.1.
+- **[QTBUG-149612](https://bugreports.qt.io/browse/QTBUG-149612)** (selected
+  cell): resolving a selected cell deletes the table's accessibility interface.
+  It affects Qt 6.11.2 and 6.12.0 and is fixed in Qt 6.12.1.
 
-Qt 6.9.0 also has a separate cell-lifetime defect, QTBUG-134784: reading native
-cell values and then destroying the table can release an already-freed Cocoa
-element. Issue #284 records a plain-QTableWidget reproducer and diagnostic
-evidence. The existing selected-cell regression passes on 6.9.0 but does not
-cover this destruction/autorelease path. Qt 6.9.1 passes the lifetime probe but
-fails the selected-cell probe, so neither result alone establishes a safe
-replacement.
+PySide6/Qt 6.12.1 is the first tested release that passes both checks. Requiring
+it resolves issue #284, which applied to v0.1.0 and v0.2.0rc1.
 
-For v0.1.0 and v0.2.0, #284 is an explicitly accepted, non-blocking known
-limitation; see the [user-facing scope](../../docs/guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
-Continue recording native smoke results accurately, including crashes. This
-acceptance does not mean the defect is fixed, waive other GUI failures, or
-authorize disabling accessibility. Reassess it if ordinary manual use reproduces
-the crash or its observed impact broadens.
+`tests/gui/test_macos_accessibility.py` runs both native probes in an isolated
+normal-display process against the Cocoa bridge, covering both `QTableWidget`
+and `FrozenCaseTable` (including the pinned Case ID view):
 
-Before lifting the macOS pin, verify that the candidate Qt release contains the
-fixes for both defects, run both native probes and the full validation runner, and repeat
-the real FMF and Hypersonic run/save/scalar/export visual smoke with accessibility
-inspection. Keep normal table accessibility enabled.
+- the selected-cell probe checks that inspecting native rows, cells, and
+  selections preserves the parent table accessibility interface (QTBUG-149612);
+- the cell-lifetime probe reads native cell values, destroys the table, and
+  drains the autorelease pool (QTBUG-134784).
+
+Observed results on macOS: Qt 6.9.0 crashes in the cell-lifetime probe,
+Qt 6.11.2 and 6.12.0 crash in the selected-cell probe, and Qt 6.12.1 passes
+both. The probes open real windows for a moment and need a normal display, but
+they do not need Computer Use or accessibility permission. Offscreen or
+Python-only checks do not exercise these native Cocoa paths.
+
+Moving off PySide6 6.9.0 removes the macOS-only Python 3.12–3.13 limit:
+Python 3.12 or newer now applies on all platforms, and the base install and GUI
+tests were checked on macOS with Python 3.14. Because PySide6 6.12.1 packages
+are published for macOS 14 and later, macOS now requires macOS 14 or newer
+(6.9.0 supported macOS 12 and 13); on older macOS, `pip` cannot install it.
 
 ## Scope of visual findings
 

@@ -2,19 +2,21 @@
 
 ## Requirements
 
-- Python 3.12 or newer. **On macOS, use Python 3.12 or 3.13.**
-- Windows, macOS, or Linux on a platform supported by the required packages
-  (Qt, PyVista/VTK, Trimesh, SciPy, pandas, and rtree).
+- Python 3.12 or newer.
+- Windows, macOS 14 or newer, or Linux on a platform supported by the required
+  packages (Qt, PyVista/VTK, Trimesh, SciPy, pandas, and rtree).
 - A normal desktop display for the GUI.
 
-On macOS, Panel Solver installs a fixed Qt version (PySide6 6.9.0) to avoid a
-known table-accessibility crash (QTBUG-149612). That Qt version is not available for Python 3.14
-or newer, so `pip` stops with a dependency error on those versions. Keep the
-installed PySide6 version. It still has one
-[known macOS accessibility issue](../guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
+On macOS, macOS 14 or newer is required because PySide6 6.12.1 packages are
+published for macOS 14 and later. On older macOS versions, `pip` cannot install
+it.
 
-Windows and Linux use the current Qt 6 releases and have no extra Python
-version limit.
+On Apple Silicon Macs, the optional `rayaccel` extra requires Python 3.12 or
+3.13 and macOS 15 or newer, because its `embreex4` packages exist only for
+those versions. Without this extra, Panel Solver uses the `rtree` backend.
+
+The v0.2.0rc1 wheel was built before this change. On macOS it installs PySide6
+6.9.0 and needs Python 3.12 or 3.13.
 
 ## Install a wheel
 

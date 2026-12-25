@@ -222,18 +222,3 @@ privately for postprocessing, from the same physical execution. Existing
 including results reconstructed by `dataclasses.replace`, have no retained
 solve context and cannot be used for sectional postprocessing. A deep copy of
 an original solver-produced result retains its immutable data and context.
-
-## macOS Qt accessibility limitation
-
-User summary:
-[Troubleshooting](../../docs/guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
-The macOS dependency pin selects PySide6/Qt 6.9.0 to avoid the QTBUG-149612
-table-accessibility crash; that pin does not support Python 3.14 or newer. The
-pinned version still has the native table-accessibility bug QTBUG-134784: the
-GUI can crash after an accessibility tool reads table-cell values. This was
-observed with Computer Use and reproduced in an isolated Qt test. It has not
-been reproduced with ordinary mouse and keyboard use alone, and a
-VoiceOver-specific reproduction has not been established. Qt 6.9.1 fixes this
-defect but fails a separate selected-cell accessibility regression. The pin
-will be reassessed when both defects are addressed. See also the
-[GUI visual-smoke helper](../development/gui-visual-smoke.md).

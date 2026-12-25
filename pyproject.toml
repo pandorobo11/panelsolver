@@ -17,8 +17,8 @@ dependencies = [
   "numpy",
   "openpyxl",
   "pandas",
-  # QTBUG-149612: newer Cocoa table accessibility can delete live interfaces.
-  "pyside6==6.9.0; sys_platform == 'darwin'",
+  # Older Qt crashes in Cocoa table accessibility (QTBUG-134784, QTBUG-149612).
+  "pyside6>=6.12.1,<7; sys_platform == 'darwin'",
   "pyside6>=6.9.3,<7; sys_platform != 'darwin'",
   "pyvista>=0.47",
   "pyvistaqt>=0.12",
