@@ -2,14 +2,32 @@ Python API reference
 ====================
 
 The Python API runs one case at a time from your own script. It reads the STL
-files you give it and returns the result as a ``SolveResult`` object, with the
-coefficients and the per-panel arrays as NumPy values. It does not write any
-files.
+files you pass in and returns a ``SolveResult`` object containing integrated
+coefficients and per-panel NumPy arrays. It writes no files.
 
-Use it when you want to work with the numbers directly, for example in a custom
+Use it when you want to work with the numbers directly, such as in a custom
 sweep or optimization. To run a case table and write Summary CSV and VTP files,
 use the :doc:`CLI <../guides/cli>` or :doc:`GUI <../guides/gui>` instead. For
 the same inputs, all three give the same numerical results.
+
+What do you want to do?
+-----------------------
+
+- **Run a quick script:** jump to :ref:`Minimal examples <minimal-examples>`.
+- **Check what you can safely import:** see :ref:`Supported imports and scope
+  <supported-imports-and-scope>`.
+- **Build a case:** set up attitude, geometry, flow, and references in
+  :ref:`Building a case <building-a-case>`.
+- **Solve a case and handle errors:** see :ref:`Solving a case
+  <solving-a-case>`.
+- **Read coefficients, panel arrays, and CSV/VTP equivalents:** see
+  :ref:`Reading the results <reading-the-results>`.
+- **Compute strip loads along an axis:** see :ref:`Sectional aerodynamic load
+  distributions <sectional-aerodynamic-load-distributions>`.
+- **Extract panel Cp or normal traction on cutting planes:** see
+  :ref:`Sectional Cp sections <sectional-cp-sections>`.
+
+.. _minimal-examples:
 
 Minimal examples
 ----------------
@@ -112,16 +130,24 @@ Sectional postprocessing has separate supported imports:
        compute_sectional_loads,
    )
 
-Compatibility covers these imports, the callable signatures, and returned fields
-documented below. Nested result objects are accessed through the returned
-result; their defining modules and direct constructors remain implementation
-details. ``SectionalLoads`` and ``SectionalCp`` are exposed for type annotations
-and result checks, not direct construction. Package-root exports are unchanged.
-See :doc:`Compatibility policy <../about/compatibility>` for the full support
-boundary.
+Compatibility covers these imports, the callable signatures, and the returned
+fields documented below. Nested result objects are accessed through the
+returned result; their defining modules and direct constructors remain
+implementation details. ``SectionalLoads`` and ``SectionalCp`` are exposed for
+type annotations and result checks, not direct construction. Package-root
+exports are unchanged. See :doc:`Compatibility policy <../about/compatibility>`
+for the full support boundary.
+
+.. _building-a-case:
+
+Building a case
+---------------
+
+To run a case in Python, first resolve the flow direction with
+``resolve_attitude``, then pass it into ``FMFCase`` or ``HypersonicCase``.
 
 Attitude resolution
--------------------
+~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: text
 
@@ -157,13 +183,14 @@ trimmed and normalized case-insensitively. ``None`` and blank text select
      - bank angle
      - both any finite angle
 
-The resolver converts every mode directly to a unit flow vector and a common
-stability angle used by both solve functions. The equations, axes, signs, and
-periodic behavior are in :doc:`Coordinate and attitude conventions
+The resolver converts every mode directly to a unit flow vector (pointing in
+the direction the freestream travels) and a common stability angle used by both
+solve functions. The equations, axes, signs, and periodic behavior are in
+:doc:`Coordinate and attitude conventions
 <../methods/coordinate-and-attitude-conventions>`.
 
 ``ResolvedAttitude``
-~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^
 
 .. list-table::
    :header-rows: 1
@@ -208,14 +235,14 @@ periodic behavior are in :doc:`Coordinate and attitude conventions
 
 The vector must be a finite, nonzero real vector with shape ``(3,)``;
 construction normalizes it to a read-only unit vector. Both original angle
-fields must be finite and provide provenance; the mode is normalized. The
+fields must be finite and record the source angles; the mode is normalized. The
 supplied vector is authoritative for direct construction, and
-alpha_stability_deg is always derived from it using the common fallback rule.
-Prefer resolve_attitude() to construct the vector from validated input angles
-and preserve their relationship.
+``alpha_stability_deg`` is always derived from it using the common fallback
+rule. Prefer ``resolve_attitude()`` to construct the vector from validated
+input angles and keep them consistent.
 
 ``FMFCase``
------------
+~~~~~~~~~~~
 
 .. code-block:: text
 
@@ -251,9 +278,8 @@ is required.
      - ``str``
      - —
      - portable text
-     - Case ID. It is normalized to Unicode NFC and must satisfy the portable
-       filename rules described under :ref:`Shared case requirements
-       <shared-case-requirements>`.
+     - Case ID. Normalized to Unicode NFC; must satisfy the portable filename
+       rules in :ref:`Shared case requirements <shared-case-requirements>`.
    * - ``stl_paths``
      - non-empty sequence of ``str`` or ``Path``
      - —
@@ -316,26 +342,29 @@ is required.
      - ``bool``
      - ``False``
      - ``False`` or ``True``
-     - Enables the common ray-occlusion shielding calculation. Corresponds to
+     - Enables :doc:`ray shielding <../methods/ray-shielding>`. Corresponds to
        ``shielding_on``.
    * - ``ray_backend``
      - ``str``
      - ``"auto"``
      - ``auto``, ``rtree``, or ``embree``
-     - Requested shielding backend. It is still validated when shielding is
-       disabled.
+     - Requested shielding backend. Still validated when shielding is disabled.
 
-``FMFCase`` accepts resolved Sentman **Mode A** inputs: speed ratio, incident
-static temperature, and wall temperature. For Mode B (``Mach`` and
-``Altitude_km``), use a CLI or GUI case table. See the :ref:`FMF solver page
-<flow-inputs>` for the physical meaning of both modes.
+``FMFCase`` accepts Sentman **Mode A** inputs: speed ratio, incident static
+temperature, and wall temperature. For **Mode B** (``Mach`` and
+``Altitude_km``), run a case table through the CLI or GUI. To run a comparable
+calculation in Python, pass the Summary CSV's ``out_S`` and ``out_Ti_K`` values
+as ``speed_ratio`` and ``translational_temperature_k`` in ``FMFCase``. That
+Mode A run reproduces the same aerodynamic coefficients, but its
+``case_signature`` differs from the Mode B run because the signature records
+the input mode. See the :ref:`FMF method page <flow-inputs>` for both modes.
 
 For comparison with a case table, ``stl_paths`` is the ordered in-memory form of
 semicolon-separated ``stl_path``, and ``moment_reference_stl_m`` combines
 ``ref_x_m``, ``ref_y_m``, and ``ref_z_m``.
 
 ``HypersonicCase``
-------------------
+~~~~~~~~~~~~~~~~~~
 
 .. code-block:: text
 
@@ -436,8 +465,8 @@ semicolon-separated ``stl_path``, and ``moment_reference_stl_m`` combines
      - ``bool``
      - ``False``
      - ``False`` or ``True``
-     - Enables common geometric ray shielding. This is distinct from the leeward
-       ``shield`` pressure rule.
+     - Enables geometric :doc:`ray shielding <../methods/ray-shielding>`. This
+       is distinct from the leeward ``shield`` pressure rule.
    * - ``ray_backend``
      - ``str``
      - ``"auto"``
@@ -450,7 +479,7 @@ trimmed and normalized case-insensitively; empty entries and mismatched counts
 are invalid. ``modified_newtonian``, ``tangent_wedge``, ``tangent_cone``, and
 ``prandtl_meyer`` require ``mach > 1``. The equations and physical applicability
 limits are in :doc:`Hypersonic Panel Methods <../methods/hypersonic>`; the
-case-table names and rules are in the :doc:`Hypersonic input reference
+case-table names and rules are in the :doc:`Hypersonic case table
 <hypersonic-case-table>`.
 
 As with ``FMFCase``, ``stl_paths`` corresponds to ordered ``stl_path``, while
@@ -459,10 +488,10 @@ As with ``FMFCase``, ``stl_paths`` corresponds to ordered ``stl_path``, while
 .. _shared-case-requirements:
 
 Shared case requirements
-------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~
 
 - ``case_id`` must be non-empty portable Unicode text: not ``.`` or ``..``, not
-  a Windows-reserved filename, without path/control or Windows-invalid
+  a Windows-reserved filename, without path, control, or Windows-invalid
   characters, and without a trailing dot or space. It is normalized to NFC.
 - ``stl_paths`` must be a non-empty ordered sequence whose entries are non-empty
   ``str`` or ``pathlib.Path`` values. Component ID zero corresponds to the first
@@ -473,21 +502,26 @@ Shared case requirements
   three finite coordinates in metres in the STL frame. Numeric booleans are not
   accepted as real-number inputs.
 - ``attitude`` must be a ``ResolvedAttitude``. Its unit vector is used by
-  shielding and model evaluation. Its derived stability angle is used to
-  transform the integrated body-axis force coefficients into stability axes;
-  original angles are retained as provenance.
+  shielding and model evaluation. Its derived stability angle transforms the
+  integrated body-axis force coefficients into stability axes; original angles
+  are retained as case metadata.
 - ``shielding`` must be boolean. ``ray_backend`` accepts ``auto``, ``rtree``, or
   ``embree``; ``auto`` selects an available supported backend when shielding is
   enabled. See :ref:`Ray shielding <backend-behavior>`.
-- Model inputs must satisfy the domain-specific ranges in the case tables above.
+- Model inputs must satisfy the solver-specific ranges in the tables above.
   Meshes must be readable, non-empty, finite, consistently orientable, and free
   of degenerate faces after applying the STL scale.
 
 Validation occurs during construction and solving as described under
 :ref:`Validation and errors <validation-and-errors>`.
 
+.. _solving-a-case:
+
+Solving a case
+--------------
+
 Solve functions
----------------
+~~~~~~~~~~~~~~~
 
 .. code-block:: text
 
@@ -498,11 +532,41 @@ Each function accepts only its matching case type and runs synchronously. It
 loads the ordered STL sources and uses the same geometry loading, shielding,
 model, integration, component aggregation, and case-signature pipeline as an
 equivalent documented case-table calculation. It returns the result in memory,
-so equivalent inputs produce the same numerical result as the CLI/GUI case-table
-workflow.
+so equivalent inputs produce the same numerical result as the CLI and GUI.
+
+.. _validation-and-errors:
+
+Validation and errors
+~~~~~~~~~~~~~~~~~~~~~
+
+Passing anything other than an ``FMFCase`` to ``solve_fmf()``, or anything other
+than a ``HypersonicCase`` to ``solve_hypersonic()``, raises ``TypeError``.
+Invalid attitude modes or ranges, case IDs, common physical values, model
+selectors and ranges, shielding configuration, missing or unreadable STL
+sources, and invalid mesh geometry are rejected with ``ValueError`` (or a
+subclass) from the relevant validation boundary.
+
+Case construction normalizes and validates the portable ID, path sequence,
+three-value moment reference, and ``ResolvedAttitude`` type. Numerical, model,
+backend, and mesh checks can occur during solving. Catch built-in ``TypeError``
+and ``ValueError`` around both stages; finer validation timing, private
+exception subclasses, and exact messages are outside the stable API.
+
+Filesystem and side-effect boundary
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The solve functions read every path in ``stl_paths`` and return their results in
+memory. They create no output directories or result files (Summary CSV, VTP,
+PNG, or checkpoints). Use the :doc:`CLI <../guides/cli>` or :doc:`GUI
+<../guides/gui>` to write calculation outputs.
+
+.. _reading-the-results:
+
+Reading the results
+-------------------
 
 ``SolveResult``
----------------
+~~~~~~~~~~~~~~~
 
 Either solve function returns a ``SolveResult`` with the following fields:
 
@@ -516,8 +580,8 @@ Either solve function returns a ``SolveResult`` with the following fields:
    * - ``attitude``
      - ``ResolvedAttitude``
      - original inputs and resolved state
-     - Original numeric angles, normalized mode, unit direction and stability
-       angle.
+     - Original numeric angles, normalized mode, unit flow direction, and
+       stability angle.
    * - ``coefficients``
      - nested coefficient result
      - see below
@@ -526,7 +590,7 @@ Either solve function returns a ``SolveResult`` with the following fields:
      - ordered tuple of component results
      - one per STL
      - Per-component integrated coefficients and counts, in ascending
-       component-ID/input-STL order.
+       component-ID (input-STL) order.
    * - ``geometry``
      - nested per-face geometry
      - ``n_faces`` rows
@@ -543,8 +607,8 @@ Either solve function returns a ``SolveResult`` with the following fields:
    * - ``case_signature``
      - ``str``
      - 64 lowercase hexadecimal characters
-     - SHA-256 value that identifies the evaluated geometry, normalized case,
-       model algorithm, and resolved shielding configuration.
+     - SHA-256 value identifying the evaluated geometry, normalized case, model
+       algorithm, and resolved shielding configuration.
    * - ``ray_backend_used``
      - ``str``
      - ``not_used``, ``rtree``, or ``embree``
@@ -552,8 +616,8 @@ Either solve function returns a ``SolveResult`` with the following fields:
    * - ``warnings``
      - tuple of ``str``
      - possibly empty
-     - User-visible warnings produced while loading/executing the case. Exact
-       warning text is not a stable taxonomy, and warnings are not fields in
+     - User-visible warnings produced while loading or running the case. Exact
+       warning text is not a stable taxonomy, and warnings are not written to
        Summary CSV or VTP.
 
 Coefficients
@@ -611,9 +675,9 @@ Full transforms, signs, area normalization, and moment definitions are in
 Components
 ~~~~~~~~~~
 
-``result.components`` contains one item for each input STL, ordered by ascending
-zero-based ``component_id``, which is the same as ordered ``stl_paths``. Each
-item exposes:
+``result.components`` contains one item per input STL, ordered by ascending
+zero-based ``component_id`` (the same order as ``stl_paths``). Each item
+exposes:
 
 .. list-table::
    :header-rows: 1
@@ -626,14 +690,14 @@ item exposes:
      - Zero-based input-STL ID.
    * - ``integrated``
      - nested coefficient result
-     - Coefficients for only this component's faces, using the same global
+     - Coefficients for only this component's panels, using the same global
        reference area, moment reference, and reference lengths as the total.
    * - ``face_count``
      - non-negative ``int``
-     - Number of triangular faces in the component.
+     - Number of triangular panels in the component.
    * - ``shielded_face_count``
      - non-negative ``int``
-     - Number of its faces geometrically ray-shielded.
+     - Number of its panels geometrically ray-shielded.
 
 Geometry
 ~~~~~~~~
@@ -687,7 +751,7 @@ Flow state
    * - ``shielded``
      - NumPy boolean array ``(n_faces,)``
      - ``False`` or ``True``
-     - Geometric ray-occlusion mask. Shielded faces have exact-zero local
+     - Geometric ray-occlusion mask. Shielded panels have exact-zero local
        traction.
    * - ``n_faces``
      - ``int``
@@ -730,12 +794,12 @@ The current scalar mappings are:
 .. list-table::
    :header-rows: 1
 
-   * - Domain
+   * - Solver
      - ``cell_scalars`` keys
      - Meaning
    * - FMF
      - ``normal_traction_coeff``, ``tangential_traction_coeff``, ``theta_deg``
-     - Local normal/tangential Sentman traction components and the
+     - Local normal and tangential Sentman traction components and the
        normal-to-flow angle.
    * - Hypersonic
      - ``cp``, ``theta_deg``
@@ -743,7 +807,7 @@ The current scalar mappings are:
 
 Each current scalar array is ``float64``. The model-specific scalar definitions
 are in the :doc:`FMF <../methods/fmf>` and :doc:`Hypersonic
-<../methods/hypersonic>` solver pages, while the shared ``theta_deg`` definition
+<../methods/hypersonic>` method pages, while the shared ``theta_deg`` definition
 is in :ref:`Load and coefficient conventions <common-panel-angle>`. The
 corresponding VTP arrays are documented under :ref:`common cell data
 <common-cell-data>` and :ref:`model-specific cell data
@@ -754,7 +818,7 @@ FMF metadata contains ``mode`` (always ``A`` for this API), ``S``, ``Ti_K``, and
 ``leeward_eq``; equation values are their normalized one-or-per-component
 strings.
 
-To obtain the per-face force-coefficient contribution stored as VTP
+To obtain the per-panel force-coefficient contribution stored as VTP
 ``C_face_stl``, apply panel-area/reference-area weighting to the local traction:
 
 .. code-block:: python
@@ -778,20 +842,85 @@ boolean dtype. Nested result objects and scalar/metadata mappings are also
 read-only. Make an explicit copy when mutable working data is needed, for
 example ``result.geometry.centers_stl_m.copy()``.
 
-A result returned by ``solve_fmf`` or ``solve_hypersonic`` also keeps the
-information that sectional postprocessing needs. A result that you build or
-modify yourself, for example with ``dataclasses.replace``, does not, so pass the
+A result returned by ``solve_fmf`` or ``solve_hypersonic`` also retains the
+context that sectional postprocessing needs. A result that you build or modify
+yourself (for example with ``dataclasses.replace``) does not, so pass the
 original result to the sectional functions. A deep copy of an original result
 still works.
+
+API ↔ Summary CSV / VTP correspondence
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This table maps API fields to Summary CSV columns and VTP arrays. The result
+pages define output order, stored dtypes, blank conditions, and metadata that
+exists only in output files.
+
+.. list-table::
+   :header-rows: 1
+
+   * - In-memory API value
+     - Output-file field
+   * - ``coefficients.CA``, ``CY``, ``CN``, ``Cl``, ``Cm``, ``Cn``, ``CD``,
+       ``CL``
+     - Same-named Summary CSV columns on the ``total`` row.
+   * - ``components[*].integrated``
+     - Same coefficient fields on Summary ``component`` rows.
+   * - Component IDs and counts
+     - Summary ``component_id``, ``faces``, and ``shielded_faces``; components
+       use input-STL order.
+   * - ``attitude.alpha_deg``, ``attitude.beta_or_bank_deg``
+     - Same-named Summary CSV input columns and VTP field data; original numeric
+       angles before periodic reduction.
+   * - ``attitude.input_mode``
+     - Summary ``out_attitude_input`` and VTP ``attitude_input_used``.
+   * - Components of ``attitude.velocity_hat_stl`` (also
+       ``flow_state.velocity_hat_stl``)
+     - Summary and VTP ``velocity_hat_x_stl``, ``velocity_hat_y_stl``, and
+       ``velocity_hat_z_stl``.
+   * - ``attitude.alpha_stability_deg``
+     - Summary and VTP ``alpha_stability_deg``.
+   * - ``case_signature``
+     - Summary and VTP ``case_signature``.
+   * - ``ray_backend_used``
+     - Summary and VTP ``ray_backend_used``.
+   * - ``geometry.areas_m2``
+     - VTP ``area_m2``.
+   * - Columns of ``geometry.centers_stl_m``
+     - VTP ``center_x_stl_m``, ``center_y_stl_m``, and ``center_z_stl_m``.
+   * - ``geometry.component_ids``
+     - VTP ``stl_index`` (stored as ``int32``).
+   * - ``flow_state.shielded``
+     - VTP ``shielded`` (stored as ``uint8``).
+   * - ``local_loads.cell_scalars``
+     - Same-named VTP diagnostic/model cell data.
+   * - ``local_loads.traction_coeff_stl``
+     - Not written directly; VTP ``C_face_stl`` is its ``area_m2 / Aref_m2``
+       weighted contribution.
+
+The API does not return output paths, timestamps, solver-version records, VTP
+points/connectivity, or the original case-table row. See the :doc:`Summary CSV
+<summary-csv>` and :doc:`VTP <vtp>` references for those fields.
+
+Sectional postprocessing
+------------------------
+
+Both postprocessing functions take an original ``SolveResult`` returned by
+``solve_fmf()`` or ``solve_hypersonic()``. They read no files and run neither
+shielding nor physics. You can apply multiple definitions to one result, even
+after the source STL files have changed or been deleted.
+
+Passing a manual or modified result without retained solve context raises
+``ValueError``; passing a non-``SolveResult`` object raises ``TypeError``.
+Invalid definitions raise ``TypeError`` or ``ValueError`` from shared numerical
+validation.
 
 .. _sectional-aerodynamic-load-distributions:
 
 Sectional aerodynamic load distributions
-----------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use the result of either ``solve_fmf`` or ``solve_hypersonic`` directly. This
-example runs after either minimal example above (including with the supplied
-plate):
+This example runs after either minimal example above (including with the
+supplied plate):
 
 .. python-api-sectional-example
 
@@ -813,8 +942,8 @@ plate):
    compute_sectional_loads(
        result: SolveResult,
        *,
-       axis_origin_stl_m: Sequence[float],
-       axis_direction_stl: Sequence[float],
+       axis_origin_stl_m: Sequence[float] | np.ndarray,
+       axis_direction_stl: Sequence[float] | np.ndarray,
        bin_count: int,
        start_m: float | None = None,
        stop_m: float | None = None,
@@ -829,29 +958,22 @@ axis_origin_stl_m, unit_direction_stl)``. ``bin_count`` is a positive Python
 integer; boolean and floating counts are invalid.
 
 Omit both bounds to cover the vertices referenced by selected component faces.
-Auto range fails for zero projected extent; use explicit bounds for that case.
-Supply both signed metre bounds with ``start_m < stop_m`` to use an explicit
-range. Partial and nonintersecting ranges are valid. Components default to all;
-otherwise supply distinct nonnegative IDs from the original ordered STL inputs
-(zero for the first). Unknown IDs are errors. No reference area, moment
-reference, reference length, attitude, or physical case signature changes with
-the definition.
+Automatic range fails for zero projected extent; supply explicit bounds in that
+case. Supply both signed metre bounds with ``start_m < stop_m`` for an explicit
+range. Partial and non-overlapping ranges are valid. ``component_ids`` defaults
+to all components; otherwise supply distinct nonnegative IDs from the original
+ordered STL inputs (zero for the first). Unknown IDs raise an error. No
+reference area, moment reference, reference length, attitude, or physical case
+signature changes with the definition.
 
 Bins have equal width. Internal boundary planes belong to the bin on their
 right; the final bin includes the last upper boundary. A surface lying wholly on
-a boundary is counted once. These are integrated surface-load coefficients per
+a boundary is counted once. Results are integrated surface-load coefficients per
 strip, not coefficients per metre or structural internal loads. Traction
 includes the complete Sentman normal and tangential vector.
 
-The function reads no files and runs neither shielding nor physics. You can
-apply multiple definitions to one result, even after the source STL files have
-changed or been deleted. Supplying a manual/reconstructed result without
-retained context raises ``ValueError``; other result types raise ``TypeError``.
-Invalid definitions raise ``TypeError`` or ``ValueError`` from shared numerical
-validation.
-
 Returned definition and provenance
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ``SectionalLoads`` is frozen and contains the fields below. Array buffers and
 nested objects are read-only, including after deep copying the returned result.
@@ -910,14 +1032,14 @@ Numerical arrays use ``float64``; bin-related face indices use ``int64``.
        ``distribution``.
 
 ``total`` need not describe the whole vehicle. Whole-case conservation requires
-both coverage flags to be true. Coverage uses geometry, including shielded or
+both coverage flags to be true. Coverage is geometric, including shielded or
 zero-load faces; coincident surfaces remain separate. All component
 distributions share the total's bins and original global references. A single
 component still produces both total and component distributions; empty bins
 remain explicit zeros.
 
 Returned strip distributions
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Each ``total`` and ``components[*].distribution`` exposes these arrays. The bin
 axis is first and follows increasing signed axis distance.
@@ -946,7 +1068,7 @@ axis is first and follows increasing signed axis distance.
        reference area.
    * - ``moment_coeff_body``
      - ``(B, 3)``, dimensionless
-     - Numerator divided by the original roll/pitch/yaw reference lengths.
+     - Numerator divided by the original roll, pitch, and yaw reference lengths.
    * - ``CA``, ``CY``, ``CN``
      - ``(B,)``, dimensionless
      - ``-Fx_body``, ``Fy_body``, ``-Fz_body``.
@@ -960,93 +1082,13 @@ axis is first and follows increasing signed axis distance.
 The coefficient properties are views of the vectors above. Running totals and
 values per metre are not provided. When all components are selected and the
 range covers the geometry, the strips add up to the whole-case values, apart
-from small rounding differences. Signs and references follow the :doc:`load and
+from small rounding differences. Signs and references follow :doc:`Load and
 coefficient conventions <../methods/load-and-coefficient-conventions>`.
-
-API ↔ Summary CSV / VTP correspondence
---------------------------------------
-
-This table maps API fields to Summary CSV columns and VTP arrays. The result
-pages define output order, stored dtypes, blank conditions, and metadata that
-exists only in output files.
-
-.. list-table::
-   :header-rows: 1
-
-   * - In-memory API value
-     - Output-file field
-   * - ``coefficients.CA``, ``CY``, ``CN``, ``Cl``, ``Cm``, ``Cn``, ``CD``,
-       ``CL``
-     - Same-named Summary CSV columns on the ``total`` row.
-   * - ``components[*].integrated``
-     - Same coefficient fields on Summary ``component`` rows.
-   * - Component IDs and counts
-     - Summary ``component_id``, ``faces``, and ``shielded_faces``; components
-       use input-STL order.
-   * - ``attitude.alpha_deg``, ``attitude.beta_or_bank_deg``
-     - Same-named Summary CSV input columns and VTP field data; original numeric
-       angles before periodic reduction.
-   * - ``attitude.input_mode``
-     - Summary ``out_attitude_input`` and VTP ``attitude_input_used``.
-   * - Components of ``attitude.velocity_hat_stl`` (also
-       ``flow_state.velocity_hat_stl``)
-     - Summary and VTP ``velocity_hat_x_stl``, ``velocity_hat_y_stl``, and
-       ``velocity_hat_z_stl``.
-   * - ``attitude.alpha_stability_deg``
-     - Summary and VTP ``alpha_stability_deg``.
-   * - ``case_signature``
-     - Summary and VTP ``case_signature``.
-   * - ``ray_backend_used``
-     - Summary and VTP ``ray_backend_used``.
-   * - ``geometry.areas_m2``
-     - VTP ``area_m2``.
-   * - Columns of ``geometry.centers_stl_m``
-     - VTP ``center_x_stl_m``, ``center_y_stl_m``, and ``center_z_stl_m``.
-   * - ``geometry.component_ids``
-     - VTP ``stl_index`` (stored as ``int32``).
-   * - ``flow_state.shielded``
-     - VTP ``shielded`` (stored as ``uint8``).
-   * - ``local_loads.cell_scalars``
-     - Same-named VTP diagnostic/model cell data.
-   * - ``local_loads.traction_coeff_stl``
-     - Not written directly; VTP ``C_face_stl`` is its ``area_m2 / Aref_m2``
-       weighted contribution.
-
-The API does not return output paths, timestamps, solver-version provenance, VTP
-points/connectivity, or the original case-table row. See the :doc:`Summary CSV
-<summary-csv>` and :doc:`VTP <vtp>` references for those fields.
-
-.. _validation-and-errors:
-
-Validation and errors
----------------------
-
-Passing anything other than an ``FMFCase`` to ``solve_fmf()``, or anything other
-than a ``HypersonicCase`` to ``solve_hypersonic()``, raises ``TypeError``.
-Invalid attitude modes/ranges, case IDs, common physical values, model selectors
-and ranges, shielding configuration, missing/unreadable STL sources, and invalid
-mesh geometry are rejected with value errors from the relevant validation
-boundary.
-
-Case construction normalizes and validates the portable ID, path sequence,
-three-value moment reference, and ``ResolvedAttitude`` type. Numerical, model,
-backend, and mesh checks can occur during solving. Callers should handle
-built-in ``TypeError`` and ``ValueError`` around both stages; finer validation
-timing, private exception subclasses, and exact messages are outside the stable
-API.
-
-Filesystem and side-effect boundary
------------------------------------
-
-The solve functions read every path in ``stl_paths`` and return their results in
-memory. They create no output directories or result files (Summary CSV, VTP,
-PNG, or checkpoints). Use the :doc:`CLI <../guides/cli>` or :doc:`GUI
-<../guides/gui>` to write calculation outputs.
 
 .. _sectional-cp-sections:
 
 Sectional Cp sections
----------------------
+~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
@@ -1062,22 +1104,70 @@ Sectional Cp sections
        component_ids=None,
    )
 
-``result`` must be an original ``solve_fmf`` or ``solve_hypersonic`` result with
-retained solve context. This function performs no physical solve or file reads.
-The returned ``SectionalCp`` exposes ``definition``, ``selected_component_ids``,
-``scalar_name``, ``planes``, and ``case_signature``. The definition contains the
-input fields above and ``axis_direction_hat_stl``. Constructors remain internal.
+.. code-block:: text
 
-Each plane exposes ``omitted_segment_count`` (a nonnegative integer, or ``None``
-when extraction failed before completing the plane), ``position_m``, ``status``
-(``ok``, ``empty``, ``warning``, ``failed``), ``message``,
-``source_face_indices`` and ``component_ids`` (int64, ``(K,)``),
-``endpoints_stl_m`` (float64, ``(K, 2, 3)``), and ``scalar_values`` (float64,
-``(K,)``). Arrays are immutable, including after pickling. Empty/failed planes
-have zero-length arrays. Warning planes retain all representable segments
-(possibly none); ``message`` records the count and source face indices of
-segments omitted because their endpoints round to the same float64 coordinates.
-Hypersonic values are ``cp``; FMF values are ``normal_traction_coeff``. Check
-plane statuses before using results. Invalid mesh-dependent definitions raise
-validation errors. See :ref:`input rules <sectional-cp-definitions>` and
-:doc:`intersection semantics <sectional-cp-csv>`.
+   compute_sectional_cp(
+       result: SolveResult,
+       *,
+       axis_origin_stl_m: Sequence[float] | np.ndarray,
+       axis_direction_stl: Sequence[float] | np.ndarray,
+       section_count: int,
+       start_m: float | None = None,
+       stop_m: float | None = None,
+       component_ids: Sequence[int] | None = None,
+   ) -> SectionalCp
+
+All definition arguments are keyword-only; ``section_count`` must be a positive
+Python integer (booleans and floats are rejected). Supply both ``start_m`` and
+``stop_m``, or omit both for an automatic range: one explicit plane requires
+``start_m == stop_m``, while multiple explicit planes require
+``start_m < stop_m``. Invalid mesh-dependent definitions raise validation
+errors.
+
+The returned ``SectionalCp`` exposes ``definition``,
+``selected_component_ids``, ``scalar_name``, ``planes``, and
+``case_signature``. ``definition`` contains the input fields above plus
+``axis_direction_hat_stl``. Constructors remain internal.
+
+Each entry in ``sections.planes`` exposes:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Field
+     - Type / shape
+     - Meaning
+   * - ``position_m``
+     - ``float``
+     - Signed distance from the origin along the plane normal, in metres.
+   * - ``status``
+     - ``str``
+     - ``ok``, ``empty``, ``warning``, or ``failed``.
+   * - ``message``
+     - ``str``
+     - Plane diagnostic text; for ``warning`` planes, records the count and
+       zero-based source face indices of segments omitted because their
+       endpoints round to the same ``float64`` coordinates.
+   * - ``omitted_segment_count``
+     - ``int`` or ``None``
+     - Nonnegative count of omitted segments, or ``None`` when extraction
+       failed before completing the plane.
+   * - ``source_face_indices``
+     - NumPy ``int64`` ``(K,)``
+     - Zero-based mesh face indices for each segment.
+   * - ``component_ids``
+     - NumPy ``int64`` ``(K,)``
+     - Zero-based component IDs for each segment.
+   * - ``endpoints_stl_m``
+     - NumPy ``float64`` ``(K, 2, 3)``
+     - Both segment endpoints in STL metres.
+   * - ``scalar_values``
+     - NumPy ``float64`` ``(K,)``
+     - Dimensionless panel values: ``cp`` in Hypersonic, or
+       ``normal_traction_coeff`` in FMF.
+
+Arrays are immutable, including after pickling. Empty and failed planes have
+zero-length arrays. Warning planes retain all representable segments (possibly
+none). Check ``plane.status`` before using results. See :ref:`input rules
+<sectional-cp-definitions>` and :doc:`Sectional Cp CSV <sectional-cp-csv>` for
+intersection semantics.
