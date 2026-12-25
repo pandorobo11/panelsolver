@@ -402,10 +402,13 @@ def read_case_table(path: str | Path, policy: CaseReaderPolicy) -> pd.DataFrame:
     suffix = input_path.suffix.lower()
     if suffix == ".xls":
         raise ValueError(_REMOVED_XLS_MESSAGE)
+    # Excel applies missing-value detection even after a string converter.
+    # Wrap IDs until parsing finishes so only other columns use NA tokens.
+    converters = {"case_id": lambda value: (value,)}
     if suffix == ".csv":
         frame = pd.read_csv(
             input_path,
-            dtype={"case_id": "string"},
+            converters=converters,
             encoding=CSV_ENCODING,
             keep_default_na=policy.keep_default_na,
         )
@@ -413,11 +416,18 @@ def read_case_table(path: str | Path, policy: CaseReaderPolicy) -> pd.DataFrame:
         frame = pd.read_excel(
             input_path,
             engine="openpyxl",
-            dtype={"case_id": "string"},
+            converters=converters,
             keep_default_na=policy.keep_default_na,
         )
     else:
         raise ValueError(f"Unsupported input format: {input_path.suffix}")
+
+    if "case_id" in frame:
+        frame["case_id"] = (
+            frame["case_id"]
+            .map(lambda cell: cell[0] if isinstance(cell, tuple) else cell)
+            .astype("string")
+        )
 
     removed = [
         ValidationIssue(row_number=1, case_id=None, field=field, message=message)

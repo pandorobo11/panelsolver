@@ -6,6 +6,9 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- FMF now accepts case IDs such as `NA`, `NaN`, `null`, and `None` in CSV and
+  Excel files. Empty IDs are still invalid.
+
 - Before a run that writes a Summary CSV, the CLI and GUI now tell you which
   extra columns to rename if they use result names such as `CD` or `scope`.
 
