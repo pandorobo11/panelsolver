@@ -12,7 +12,7 @@ Choose FMF for free-molecular flow with complete diffuse reflection and thermal
 accommodation at the surface. Choose Hypersonic for local, inviscid continuum
 pressure estimates using Newtonian,
 modified Newtonian, tangent-wedge, tangent-cone, or Prandtl–Meyer methods. See
-[Choosing a solver](docs/index.rst) for the model limits.
+[Choosing a solver](docs/index.rst#choosing-a-solver) for the model limits.
 
 ## Requirements and installation
 
@@ -20,7 +20,7 @@ Python 3.12 or newer is required. On macOS, version 14.4 or newer is required.
 On Apple Silicon Macs, the optional `rayaccel` extra requires Python 3.12 or
 3.13 and macOS 15 or newer. The v0.2.0rc1 wheel below was built before this
 change and needs Python 3.12 or 3.13 on macOS. See the
-[installation requirements](docs/getting-started/installation.rst).
+[installation requirements](docs/getting-started/installation.rst#requirements).
 
 To install the Panel Solver v0.2.0rc1 release-candidate wheel:
 
