@@ -225,6 +225,22 @@ class CaseReaderCompatibilityTests(unittest.TestCase):
                             ):
                                 reader(path)
 
+    def test_numeric_excel_ids_keep_their_own_text(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cases.xlsx"
+            for reader, filename in (
+                (read_fmf_cases, "fmfsolver_cases.csv"),
+                (read_newt_cases, "newtsolver_cases.csv"),
+            ):
+                row = read_current_cases(reader, _INPUTS / filename).iloc[[0]]
+                frame = pd.concat([row] * 3, ignore_index=True)
+                frame["case_id"] = pd.Series([1, 1234567890123456, 1.5], dtype=object)
+                _write_case_table(frame, path)
+                with self.subTest(filename=filename):
+                    self.assertEqual(
+                        ["1", "1234567890123456", "1.5"], reader(path).case_id.tolist()
+                    )
+
     def test_fmf_mixed_modes_keep_optional_numeric_na_tokens_blank(self) -> None:
         frame = read_current_cases(
             read_fmf_cases, _INPUTS / "fmfsolver_cases.csv"
