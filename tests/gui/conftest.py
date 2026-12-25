@@ -6,6 +6,7 @@ import os
 import threading
 
 import pytest
+from PySide6 import QtCore
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -28,8 +29,10 @@ def native_panels_die_on_the_gui_thread(monkeypatch):
             token = len(created)
             created.append(cls.__name__)
             # Capture only a token, never the widget whose lifetime we measure.
+            # Direct: a queued signal from another thread would never arrive.
             self.destroyed.connect(
-                lambda: destroyed.__setitem__(token, threading.get_ident())
+                lambda: destroyed.__setitem__(token, threading.get_ident()),
+                QtCore.Qt.ConnectionType.DirectConnection,
             )
 
         monkeypatch.setattr(cls, "__init__", initialize)
