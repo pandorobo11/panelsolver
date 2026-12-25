@@ -110,8 +110,7 @@ Keep all of the following verbatim in English in both languages:
 
 ## 5. English–Japanese glossary
 
-Use one Japanese term per concept. Entries marked `†` have a plausible
-alternative term and may be adjusted by the owner before translation begins.
+Use one Japanese term per concept.
 
 ### Workflow and GUI
 
@@ -127,7 +126,7 @@ alternative term and may be adjusted by the owner before translation begins.
 | workspace / working folder | 作業フォルダ | Folder holding a copied example or user case table and its `outputs/`. |
 | Viewer | **Viewer**（ビューアー） | GUI 3D result pane; keep **Viewer** when naming the UI area. |
 | Diagnostics | **Diagnostics**（診断ログ） | GUI log pane for warnings and errors; keep **Diagnostics** for the UI label. |
-| sectional loads | 断面荷重† | Strip-integrated force and moment coefficients along an axis. |
+| sectional loads | 荷重分布 | Force and moment coefficients of each strip along an axis. Each value is the total for its strip, not a value per metre, so do not write 分布荷重. |
 | sectional Cp | 断面 Cp | Panel `cp` (or FMF `normal_traction_coeff`) along parallel cut planes. |
 | component | コンポーネント | One STL file in a multi-STL case (`component_id` `0`, `1`, ...). |
 
