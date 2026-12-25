@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import tomllib
@@ -17,6 +18,8 @@ from xml.etree import ElementTree
 from panelsolver.docs_site import (
     _AUDITED_DOCUMENTATION_BUILD_DEPENDENCIES,
     DocumentationSite,
+    _publish_site,
+    _references_file,
     build_documentation_site,
     validate_documentation_page,
 )
@@ -176,6 +179,56 @@ class DocumentationSiteTests(unittest.TestCase):
                     run.assert_not_called()
             self.assertTrue(regular.is_file())
             self.assertTrue((hidden / "sub/.git").is_dir())
+
+    @unittest.skipUnless(
+        os.name == "nt" or hasattr(os, "chflags"), "no native hidden flag"
+    )
+    def test_natively_hidden_file_is_never_deleted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            note = site / "old/local-notes.txt"
+            note.parent.mkdir(parents=True)
+            note.touch()
+            if os.name == "nt":
+                subprocess.run(["attrib", "+H", str(note)], check=True)
+            else:
+                os.chflags(note, stat.UF_HIDDEN)
+            with (
+                patch("subprocess.run") as run,
+                self.assertRaisesRegex(RuntimeError, "hidden entry"),
+            ):
+                build_documentation_site(ROOT, site)
+            run.assert_not_called()
+            self.assertTrue(note.exists())
+
+    def test_backup_cleanup_failure_keeps_the_published_site(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            staged = root / "work/site"
+            staged.mkdir(parents=True)
+            (staged / "index.html").touch()
+            site = root / "manual"
+            site.mkdir()
+            (site / "old").touch()
+            with (
+                patch("shutil.rmtree", side_effect=PermissionError("locked")),
+                self.assertWarnsRegex(RuntimeWarning, "could not remove"),
+            ):
+                _publish_site(staged, site)
+            self.assertTrue((site / "index.html").exists())
+            self.assertTrue((root / "work.backup/old").exists())
+
+    def test_excluded_file_check_matches_references_not_prose(self) -> None:
+        for data in (
+            b'<img src="_static/file.png">',
+            b"url(file.png)",
+            b"'file.png?v=1'",
+        ):
+            with self.subTest(data=data):
+                self.assertTrue(_references_file(data, "file.png"))
+        for data in (b"Save as profile.png", b"<code>file.png</code>"):
+            with self.subTest(data=data):
+                self.assertFalse(_references_file(data, "file.png"))
 
     def test_linked_destination_is_never_replaced(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

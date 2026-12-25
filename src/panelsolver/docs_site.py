@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+import warnings
 from contextlib import ExitStack
 from importlib import resources
 from importlib.metadata import PackageNotFoundError
@@ -47,6 +50,22 @@ def validate_documentation_page(value: object) -> str:
     return text
 
 
+def _is_hidden(entry: Path) -> bool:
+    # Finder and Explorer hide files with a flag instead of a leading dot.
+    status = entry.lstat()
+    return (
+        entry.name.startswith(".")
+        or bool(getattr(status, "st_flags", 0) & stat.UF_HIDDEN)
+        or bool(getattr(status, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_HIDDEN)
+    )
+
+
+def _references_file(data: bytes, filename: str) -> bool:
+    # Match quoted or url() paths, not prose that mentions a similar name.
+    name = re.escape(filename.encode())
+    return re.search(rb"[\"'(/]" + name + rb"[\"')?#]", data) is not None
+
+
 def _check_destination(site: Path) -> None:
     if site.is_symlink() or site.is_junction():
         raise RuntimeError(f"Refusing to replace linked documentation site: {site}")
@@ -55,9 +74,7 @@ def _check_destination(site: Path) -> None:
     if not site.is_dir():
         raise RuntimeError(f"Refusing to replace non-directory: {site}")
     for entry in site.iterdir():
-        if entry.name.startswith(".") and not (
-            entry.name == ".DS_Store" and entry.is_file()
-        ):
+        if _is_hidden(entry) and not (entry.name == ".DS_Store" and entry.is_file()):
             raise RuntimeError(f"Refusing to delete hidden entry: {entry}")
         if entry.is_dir() and not entry.is_symlink() and not entry.is_junction():
             _check_destination(entry)
@@ -77,7 +94,14 @@ def _publish_site(staged: Path, site: Path) -> None:
     except OSError:
         backup.rename(site)
         raise
-    shutil.rmtree(backup)
+    try:
+        shutil.rmtree(backup)
+    except OSError as exc:
+        warnings.warn(
+            f"Published {site}, but could not remove the previous copy {backup}: {exc}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
 
 def _sphinx_environment() -> dict[str, str]:
@@ -144,14 +168,14 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
             excluded.add(source_map.relative_to(staged_site).as_posix())
         for name in excluded:
             (staged_site / name).unlink(missing_ok=True)
-        removed = {Path(name).name.encode() for name in excluded}
+        removed = {Path(name).name for name in excluded}
         for path in staged_site.rglob("*"):
             if path.suffix in {".html", ".css", ".js"}:
                 data = path.read_bytes()
                 for filename in removed:
-                    if filename in data:
+                    if _references_file(data, filename):
                         raise RuntimeError(
-                            f"{path} references excluded file {filename.decode()}"
+                            f"{path} references excluded file {filename}"
                         )
         # Sphinx writes templates and the Pygments stylesheet in native text
         # mode. Keep their audited bytes identical on Windows and Unix.
