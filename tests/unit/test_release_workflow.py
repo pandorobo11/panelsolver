@@ -68,8 +68,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         pytest_command = next(command for command in source if " pytest" in command)
         pytest_arguments = shlex.split(pytest_command)
         pytest_arguments = pytest_arguments[pytest_arguments.index("pytest") + 1 :]
-        for argument in pytest_arguments:
-            self.assertTrue(argument.startswith("--durations="), pytest_command)
+        # Parallelism and reporting only: any other argument could deselect tests.
+        self.assertEqual(
+            ["-n", "auto", "--dist", "worksteal"],
+            [arg for arg in pytest_arguments if not arg.startswith("--durations=")],
+            pytest_command,
+        )
         smoke_owners = {
             name
             for name in self.jobs

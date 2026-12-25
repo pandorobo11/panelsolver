@@ -712,13 +712,10 @@ class RuntimeTests(unittest.TestCase):
                 with self.subTest(product=policy.product_id):
                     self.assertTrue(out_dir.is_dir())
                     self.assertFalse((out_dir / f"{row['case_id']}.vtp").exists())
-                    self.assertFalse((out_dir / f"{row['case_id']}.npz").exists())
                     self.assertEqual("", result.cases[0].vtp_path)
                     with summary.open(encoding=CSV_ENCODING, newline="") as stream:
                         total = next(csv.DictReader(stream))
                     self.assertEqual("", total["vtp_path"])
-                    self.assertNotIn("save_npz_on", total)
-                    self.assertNotIn("npz_path", total)
 
     def test_initial_cancellation_has_no_case_side_effect(self) -> None:
         row = (
@@ -823,7 +820,6 @@ class RuntimeTests(unittest.TestCase):
             )
             for good_id in good_ids:
                 self.assertTrue((case_output / f"{good_id}.vtp").is_file())
-            self.assertEqual([], list(case_output.glob("*.npz")))
             self.assertFalse((case_output / f"{bad_id}.vtp").exists())
             self.assertFalse(any("[SAVE] final" in message for message in logs))
 

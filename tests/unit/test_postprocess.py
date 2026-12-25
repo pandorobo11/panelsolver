@@ -78,6 +78,16 @@ def _arrays(value):
             yield from _arrays(item)
 
 
+def _dataclasses(value):
+    if is_dataclass(value):
+        yield value
+        for field in fields(value):
+            yield from _dataclasses(getattr(value, field.name))
+    elif isinstance(value, tuple):
+        for item in value:
+            yield from _dataclasses(item)
+
+
 @pytest.mark.parametrize("domain", ("fmf", "hypersonic"))
 def test_retains_exact_execution_and_matches_a3(domain):
     executions = []
@@ -223,8 +233,6 @@ def test_inputs_and_returned_arrays_are_immutable_without_caller_aliases():
             for name in ("CA", "CY", "CN", "CD", "CL", "Cl", "Cm", "Cn"):
                 with pytest.raises(ValueError):
                     getattr(distribution, name).setflags(write=True)
-        with pytest.raises(FrozenInstanceError):
-            retained.case_signature = "changed"
     # A round trip preserves the matching solve context without restoring I/O.
     restored = compute_sectional_loads(pickle.loads(pickle.dumps(result)), **DEFINITION)
     assert restored.case_signature == result.case_signature
@@ -235,6 +243,16 @@ def test_inputs_and_returned_arrays_are_immutable_without_caller_aliases():
         compute_sectional_loads(copied, **DEFINITION).case_signature
         == result.case_signature
     )
+
+
+def test_result_and_every_nested_object_reject_field_assignment():
+    """Keep the read-only promise in docs/reference/python-api.md."""
+    result = _solve("fmf")
+    loads = compute_sectional_loads(result, **DEFINITION)
+    for value in (*_dataclasses(result), *_dataclasses(loads)):
+        name = fields(value)[0].name
+        with pytest.raises(FrozenInstanceError):
+            setattr(value, name, getattr(value, name))
 
 
 def test_public_wrapper_preserves_a1_validation():

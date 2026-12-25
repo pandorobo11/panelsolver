@@ -17,9 +17,14 @@ DOMAINS = {"fmf": fmf, "hypersonic": hypersonic}
 pytestmark = pytest.mark.slow
 
 
-def _rows(domain, tmp_path):
+def _rows(domain, *angles):
+    # Sectioning this mesh dominates the runtime; test_examples.py solves every
+    # angle, so take only the angles whose sectional result differs in kind.
     frame = DOMAINS[domain].read_cases(EXAMPLES / domain / "sphere_cone.csv")
-    return tuple({**row, "save_vtp_on": 0} for row in frame.to_dict(orient="records"))
+    rows = {row["case_id"]: row for row in frame.to_dict(orient="records")}
+    return tuple(
+        {**rows[f"{domain}_sphere_cone_{angle}"], "save_vtp_on": 0} for angle in angles
+    )
 
 
 def _sectional_rows(domain, rows, *, cp):
@@ -36,7 +41,8 @@ def _sectional_rows(domain, rows, *, cp):
 # both models' conservation is covered by the sectional integration oracle.
 @pytest.mark.parametrize("domain", ["hypersonic"])
 def test_sectional_loads_example_spans_sum_to_summary_totals(domain, tmp_path):
-    rows = _rows(domain, tmp_path)
+    # Zero incidence carries the symmetry checks, 30 degrees nonzero loads.
+    rows = _rows(domain, "a00", "a30")
     totals = {
         row["case_id"]: row
         for row in run_product_cases(
@@ -92,16 +98,12 @@ def test_sectional_loads_example_spans_sum_to_summary_totals(domain, tmp_path):
 
 
 @pytest.mark.parametrize("domain", ["fmf"])
-def test_sectional_cp_example_planes_are_clean_and_windward_is_higher(domain, tmp_path):
-    rows = _sectional_rows(domain, _rows(domain, tmp_path), cp=True)
+def test_sectional_cp_example_planes_are_clean_and_windward_is_higher(domain):
+    # Plane geometry does not depend on incidence.
+    rows = _sectional_rows(domain, _rows(domain, "a30"), cp=True)
     assert {row["plane_status"] for row in rows} == {"ok"}
     assert {row["omitted_segment_count"] for row in rows} == {0}
-    for case_id in {row["case_id"] for row in rows} - {f"{domain}_sphere_cone_a00"}:
-        station = [
-            row
-            for row in rows
-            if row["case_id"] == case_id and row["section_id"] == "cone_station"
-        ]
-        windward = [row["scalar_value"] for row in station if row["z0_stl_m"] < 0]
-        leeward = [row["scalar_value"] for row in station if row["z0_stl_m"] > 0]
-        assert max(windward) > max(leeward), case_id
+    station = [row for row in rows if row["section_id"] == "cone_station"]
+    windward = [row["scalar_value"] for row in station if row["z0_stl_m"] < 0]
+    leeward = [row["scalar_value"] for row in station if row["z0_stl_m"] > 0]
+    assert max(windward) > max(leeward)

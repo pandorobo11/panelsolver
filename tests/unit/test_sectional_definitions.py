@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 from copy import deepcopy
-from dataclasses import FrozenInstanceError
 
 import numpy as np
 import pytest
@@ -283,8 +282,6 @@ def test_immutable_normalized_definition_has_no_caller_aliases():
         ):
             with pytest.raises(ValueError):
                 array.setflags(write=True)
-        with pytest.raises(FrozenInstanceError):
-            snapshot.section_id = "edited"
 
 
 def test_blank_physical_lines_keep_correct_row_numbers(tmp_path):

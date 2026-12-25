@@ -119,6 +119,13 @@ implementations, or the GUI, and it is not a repository-wide typing claim.
 Most existing tests remain written with `unittest`; pytest is the standard test
 runner and collects that suite without requiring a test-style rewrite.
 
+CI and `scripts/check.py` run pytest in parallel with pytest-xdist
+(`-n auto --dist worksteal`), so a test must not depend on another test's order,
+files, or leftover widgets. Without those flags pytest runs serially, which is
+better for a single file, `-s`, or `--pdb`. Treat timeouts in tests as failure
+bounds, not as expected durations: make them generous, because a loaded worker is
+slower than an idle one.
+
 The `slow` marker identifies real process/subprocess lifecycle and other
 high-wall-time integration tests. The fast suite supplements rather than
 replaces the authoritative unfiltered pytest suite. Run the full suite before a

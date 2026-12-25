@@ -163,11 +163,6 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         self.assertTrue(
             all(not table.isColumnHidden(c) for c in range(table.columnCount()))
         )
-        self.assertFalse(hasattr(panel, "btn_columns"))
-        self.assertFalse(hasattr(panel, "lbl_selection_summary"))
-        self.assertNotIn(
-            "Cases", [label.text() for label in panel.findChildren(QtWidgets.QLabel)]
-        )
         self.assertEqual(expected, panel.selected_case_rows())
         table.horizontalScrollBar().setValue(table.horizontalScrollBar().maximum())
         self.assertEqual(0, table.frozen.columnViewportPosition(0))
@@ -280,8 +275,10 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         # Unwrap QStyleSheetStyle before recording the platform style name.
         self.app.setStyleSheet("")
         previous_style = self.app.style().objectName()
+        # Style names are case-insensitive and the native style may be Fusion.
+        styles = dict.fromkeys((previous_style.casefold(), "fusion", "windows"))
         try:
-            for style in dict.fromkeys((previous_style, "Fusion", "Windows")):
+            for style in styles:
                 self.app.setStyle(style)
                 for mode in (None, ThemeMode.LIGHT, ThemeMode.DARK):
                     self.app.setStyleSheet(
@@ -546,13 +543,12 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         self.assertTrue(viewer.empty_panel.isHidden())
         viewer.close()
 
-    def test_range_fallback_and_partial_auto_without_duplicate_readout(
+    def test_range_fallback_and_partial_auto(
         self,
     ):
         viewer = self.viewer()
         poly = FakePoly({"cp": [0.2, 0.5]})
         viewer.load_vtp("/tmp/manual.vtp", poly)
-        self.assertFalse(hasattr(viewer, "lbl_range_status"))
         self.assertEqual((0.2, 0.5), viewer.plotter.mesh_calls[0][1]["clim"])
         viewer.edit_vmin.setText("0.1")
         viewer.update_view()

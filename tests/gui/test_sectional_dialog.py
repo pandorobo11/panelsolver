@@ -82,7 +82,7 @@ class SectionalDialogTests(unittest.TestCase):
             widget.close()
         delete(widget)
 
-    def wait_until(self, predicate, timeout=8.0) -> None:
+    def wait_until(self, predicate, timeout=30.0) -> None:
         deadline = time.monotonic() + timeout
         while not predicate():
             self.app.processEvents()
@@ -477,7 +477,6 @@ class SectionalDialogTests(unittest.TestCase):
         for name in ("section_id", "origin STL [m]", "components"):
             column = model.columns.index(name)
             self.assertFalse(model.data(model.index(0, column), alignment) & right)
-        self.assertIn("bins", model.columns)
         self.assertEqual(str(self.definition_path), dialog.path_value.text())
         self.assertEqual(str(self.definition_path), dialog.path_value.toolTip())
         status = dialog.selection_status.text()
@@ -540,7 +539,7 @@ class SectionalDialogTests(unittest.TestCase):
         self.select(panel.case_table, 2)
         target = destination / "cp.csv"
         self.assertTrue(dialog.start_run(target))
-        self.wait_until(lambda dialog=dialog: not dialog.is_running(), timeout=30.0)
+        self.wait_until(lambda dialog=dialog: not dialog.is_running())
         self.assertEqual("completed", dialog.batch_result.status)
         self.assertEqual(3, dialog.batch_result.completed_pairs)
         with target.open(encoding="utf-8-sig") as stream:
@@ -579,7 +578,7 @@ class SectionalDialogTests(unittest.TestCase):
         self.assertEqual(3, len(panel.case_rows))
         self.select(panel.case_table, 2)
         self.assertTrue(dialog.start_run(destination / "result.csv"))
-        self.wait_until(lambda dialog=dialog: not dialog.is_running(), timeout=30.0)
+        self.wait_until(lambda dialog=dialog: not dialog.is_running())
         self.assertEqual("completed", dialog.batch_result.status)
         self.assertEqual(3, dialog.batch_result.completed_pairs)
         self.assertTrue((destination / "result.csv").is_file())
@@ -1140,7 +1139,7 @@ class SectionalDialogTests(unittest.TestCase):
 
                 def writer(*args, entered=entered, release=release):
                     entered.set()
-                    release.wait(5)
+                    release.wait(30)
                     raise OSError("disk full")
 
                 output = self.root / f"{route}.csv"
@@ -1173,7 +1172,7 @@ class SectionalDialogTests(unittest.TestCase):
         def runner(request):
             captured["request"] = request
             entered.set()
-            release.wait(5)
+            release.wait(30)
             return real_runner(request)
 
         _window, panel, dialog = self.make_window(runner=runner)
@@ -1227,7 +1226,7 @@ class SectionalDialogTests(unittest.TestCase):
 
         def normal_runner(request):
             entered.set()
-            release.wait(5)
+            release.wait(30)
             return GuiRunResult()
 
         _window, panel, dialog = self.make_window(normal_runner=normal_runner)
@@ -1318,7 +1317,7 @@ class SectionalDialogTests(unittest.TestCase):
                     entered.set()
                     while not request.cancel_requested():
                         time.sleep(0.002)
-                    release.wait(5)
+                    release.wait(30)
                     return SectionalBatchResult(None, "cancelled", 0, 1, 0, 1)
 
                 window, panel, dialog = self.make_window(runner=runner)
@@ -1444,7 +1443,7 @@ class SectionalDialogTests(unittest.TestCase):
 
         def writer(*args):
             entered.set()
-            release.wait(5)
+            release.wait(30)
             return original(*args)
 
         self.addCleanup(release.set)

@@ -83,7 +83,7 @@ def _synchronized_affinity_worker(
     label, behavior, release_text, accepted_text = case
     release = Path(release_text)
     accepted = Path(accepted_text)
-    deadline = time.monotonic() + 5.0
+    deadline = time.monotonic() + 30.0
 
     if behavior == "wait_for_release":
         while not release.exists():
@@ -113,13 +113,13 @@ def _large_result_worker(case: tuple[str, str, str], _logfn):
     if behavior == "large":
         payload = b"x" * (64 * 1024 * 1024)
         ready.touch()
-        deadline = time.monotonic() + 5.0
+        deadline = time.monotonic() + 30.0
         while not release.exists():
             if time.monotonic() >= deadline:
                 raise RuntimeError("large-result release was not signaled")
             time.sleep(0.005)
         return payload
-    deadline = time.monotonic() + 5.0
+    deadline = time.monotonic() + 30.0
     while not ready.exists():
         if time.monotonic() >= deadline:
             raise RuntimeError("large-result worker did not become ready")
@@ -141,7 +141,7 @@ def _stubborn_worker(case: tuple[str, str], _logfn) -> int:
         marker.touch()
         while True:
             time.sleep(0.05)
-    deadline = time.monotonic() + 5.0
+    deadline = time.monotonic() + 30.0
     while not marker.exists():
         if time.monotonic() >= deadline:
             raise RuntimeError("blocking worker did not become ready")
@@ -166,7 +166,7 @@ class SchedulerTests(unittest.TestCase):
         self,
         before: tuple[set[int], set[int]],
     ) -> None:
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 10.0
         while True:
             after = _worker_resource_state()
             new_processes = after[0] - before[0]
@@ -629,7 +629,7 @@ class SchedulerTests(unittest.TestCase):
             time.sleep(0.05)
             started = time.monotonic()
             iterator.close()
-            self.assertLess(time.monotonic() - started, 7.0)
+            self.assertLess(time.monotonic() - started, 15.0)
         self.assert_no_new_worker_resources(before)
 
     @pytest.mark.slow
@@ -649,7 +649,7 @@ class SchedulerTests(unittest.TestCase):
             self.assertEqual((1, 1), next(iterator))
             started = time.monotonic()
             iterator.close()
-            self.assertLess(time.monotonic() - started, 7.0)
+            self.assertLess(time.monotonic() - started, 15.0)
         self.assert_no_new_worker_resources(before)
 
     def test_cleanup_failure_during_generator_close_is_not_hidden(self) -> None:

@@ -15,10 +15,11 @@ class CheckScriptTests(unittest.TestCase):
         common = ("sync", "format", "lint", "mypy", "pytest")
         repository = ("us1976", "plots", "docs", "build")
         deep = ("scheduler", "distributions", "installed-wheel")
+        parallel = ("-n", "auto", "--dist", "worksteal")
         modes = (
-            (Mode.QUICK, common, ("-m", "not slow")),
-            (Mode.STANDARD, common + repository, ()),
-            (Mode.FULL, common + repository + deep, ()),
+            (Mode.QUICK, common, (*parallel, "-m", "not slow")),
+            (Mode.STANDARD, common + repository, parallel),
+            (Mode.FULL, common + repository + deep, parallel),
         )
         command_kinds = {
             ("uv", "sync"): "sync",

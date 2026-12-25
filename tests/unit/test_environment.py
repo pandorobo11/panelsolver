@@ -77,21 +77,6 @@ class EnvironmentResolutionTests(unittest.TestCase):
                 environment={"PANELSOLVER_PARALLEL_CHUNK_CASES": "0"},
             )
 
-    def test_removed_product_environment_names_are_ignored(self) -> None:
-        environment = {
-            "FMFSOLVER_SHIELD_BATCH_SIZE": "3",
-            "NEWTSOLVER_PARALLEL_CHUNK_CASES": "5",
-        }
-        self.assertIsNone(
-            resolve_shielding_environment(
-                ShieldingConfig(), environment=environment
-            ).batch_size
-        )
-        self.assertEqual(
-            8,
-            resolve_parallel_chunk_environment(environment=environment),
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

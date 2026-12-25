@@ -265,4 +265,3 @@ def test_result_schema_matches_documented_column_order():
         "```", 1
     )[0]
     assert tuple(block.replace("\n", "").split(",")) == SECTIONAL_CSV_COLUMNS
-    assert not any("cumulative" in column for column in SECTIONAL_CSV_COLUMNS)

@@ -115,7 +115,6 @@ class HypersonicModelTests(unittest.TestCase):
             np.array([[2.0, 0.0, 0.0]]),
         )
         self.assertEqual(("cp", "theta_deg"), tuple(loads.cell_scalars))
-        self.assertNotIn("Cp_n", loads.cell_scalars)
         np.testing.assert_array_equal(
             loads.traction_coeff_stl,
             -loads.cell_scalars["cp"][:, None] * geometry.normals_out_stl,

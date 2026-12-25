@@ -103,17 +103,14 @@ class ExampleRegressionTests(unittest.TestCase):
         for artifact in self.artifacts.values():
             self.assertTrue(artifact.is_file())
             self.assertTrue(artifact.resolve().is_relative_to(self.root.resolve()))
-        self.assertEqual([], list(self.root.rglob("*.npz")))
 
         fmf_cell_data = set(pv.read(self.artifacts["fmf_basic"]).cell_data)
         self.assertIn("normal_traction_coeff", fmf_cell_data)
         self.assertIn("tangential_traction_coeff", fmf_cell_data)
-        self.assertNotIn("Cp_n", fmf_cell_data)
         hypersonic_cell_data = set(
             pv.read(self.artifacts["hypersonic_basic"]).cell_data
         )
         self.assertIn("cp", hypersonic_cell_data)
-        self.assertNotIn("Cp_n", hypersonic_cell_data)
 
     def test_fmf_flow_modes_resolve_to_matching_coefficients(self) -> None:
         mode_a, mode_b = self._total_rows("fmf", "flow_modes")

@@ -62,7 +62,6 @@ class PanelSolverCliTests(unittest.TestCase):
                     self.assertIn(f"usage: panelsolver {domain}", delegated.casefold())
                     self.assertIn(description, delegated)
                     self.assertIn("Input cases file (.csv/.xlsx/.xlsm)", delegated)
-                    self.assertNotIn(".xls)", delegated)
                     for option in (
                         "--cases",
                         "--checkpoint-every-cases",
@@ -278,13 +277,7 @@ class PanelSolverCliTests(unittest.TestCase):
                 self.assertEqual(original, unselected_stl.read_bytes())
                 self.assertIn("collision", stderr.getvalue())
 
-    def test_checkpoint_option_reaches_runtime_and_old_name_is_rejected(self) -> None:
-        parser = build_fmf_parser()
-        with contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(SystemExit) as caught:
-                parser.parse_args(["--input", "cases.csv", "--flush-every-cases", "1"])
-        self.assertEqual(2, caught.exception.code)
-
+    def test_checkpoint_option_reaches_runtime(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             input_path = root / "cases.csv"

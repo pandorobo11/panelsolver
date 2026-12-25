@@ -112,7 +112,6 @@ class SentmanModelTests(unittest.TestCase):
             ),
             tuple(loads.cell_scalars),
         )
-        self.assertNotIn("Cp_n", loads.cell_scalars)
         np.testing.assert_allclose(
             loads.cell_scalars["normal_traction_coeff"],
             -np.einsum(

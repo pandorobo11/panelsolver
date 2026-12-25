@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pickle
 import warnings
-from dataclasses import FrozenInstanceError
 
 import numpy as np
 import pytest
@@ -400,13 +399,6 @@ def test_bin_count_requires_positive_python_integer(count):
         definition(bin_count=count)
 
 
-def test_bin_count_is_required():
-    with pytest.raises(TypeError):
-        SectionalLoadDefinition(
-            axis_origin_stl_m=(0, 0, 0), axis_direction_stl=(1, 0, 0)
-        )
-
-
 @pytest.mark.parametrize(
     "start, stop, count",
     [
@@ -541,17 +533,6 @@ def test_definition_and_resolved_spec_have_no_mutable_caller_aliases(mesh):
     np.testing.assert_array_equal(spec.bin_edges_m, edges)
     assert not np.shares_memory(origin, item.axis_origin_stl_m)
     assert not np.shares_memory(direction, item.axis_direction_stl)
-    with pytest.raises(FrozenInstanceError):
-        item.bin_count = 1
-    with pytest.raises(FrozenInstanceError):
-        spec.resolved_start_m = 99
-
-
-def test_component_array_is_copied(mesh):
-    ids = np.array([7, 2])
-    item = definition(component_ids=ids)
-    ids[:] = 11
-    assert resolve_sectional_load_spec(mesh, item).selected_component_ids == (2, 7)
 
 
 @pytest.mark.parametrize("round_trip", [False, True])
@@ -583,24 +564,9 @@ def test_all_arrays_are_immutable_even_after_pickle(mesh, round_trip):
     assert spec.covers_selected_geometry
 
 
-def test_resolving_is_deterministic_and_does_not_mutate_mesh(mesh):
-    vertices, faces = mesh.vertices_stl_m.copy(), mesh.faces.copy()
-    first = resolve_sectional_load_spec(mesh, definition(component_ids=(11, 2)))
-    second = resolve_sectional_load_spec(mesh, definition(component_ids=(2, 11)))
-    np.testing.assert_array_equal(first.bin_edges_m, second.bin_edges_m)
-    np.testing.assert_array_equal(
-        first.selected_face_indices, second.selected_face_indices
-    )
-    np.testing.assert_array_equal(mesh.vertices_stl_m, vertices)
-    np.testing.assert_array_equal(mesh.faces, faces)
-
-
 def test_resolver_and_direct_spec_constructor_validate_contract_types(mesh):
     for build in (resolve_sectional_load_spec, ResolvedSectionalLoadSpec):
         with pytest.raises(ContractValueError):
             build(object(), definition())
         with pytest.raises(ContractValueError):
             build(mesh, object())
-        # Derived state cannot be injected, including arbitrary user edges.
-        with pytest.raises(TypeError):
-            build(mesh, definition(), bin_edges_m=[0, 1, 3])

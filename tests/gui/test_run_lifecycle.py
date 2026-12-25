@@ -131,7 +131,7 @@ class RunLifecycleTests(unittest.TestCase):
         # deletes outside exec(). Destroy now, with Python layout state intact.
         delete(widget)
 
-    def wait_until(self, predicate, timeout: float = 3.0) -> None:
+    def wait_until(self, predicate, timeout: float = 30.0) -> None:
         deadline = time.monotonic() + timeout
         while not predicate():
             self.app.processEvents()
@@ -539,7 +539,7 @@ class RunLifecycleTests(unittest.TestCase):
 
         def runner(_):
             entered.set()
-            release.wait(3)
+            release.wait(30)
             return self.unsaved_result()
 
         panel, rows, _ = self.make_panel(runner)
@@ -572,7 +572,7 @@ class RunLifecycleTests(unittest.TestCase):
 
         def fail(*_):
             entered.set()
-            release.wait(3)
+            release.wait(30)
             raise OSError("disk full")
 
         with (
@@ -878,7 +878,7 @@ class RunLifecycleTests(unittest.TestCase):
             index = calls
             calls += 1
             entered[index].set()
-            release[index].wait(timeout=3.0)
+            release[index].wait(timeout=30.0)
             return GuiRunResult()
 
         panel, rows, _ = self.make_panel(runner)
@@ -929,7 +929,7 @@ class RunLifecycleTests(unittest.TestCase):
 
                 def runner(_request, *, started=entered, finish=release):
                     started.set()
-                    finish.wait(timeout=3.0)
+                    finish.wait(timeout=30.0)
                     return GuiRunResult()
 
                 panel, rows, _ = self.make_panel(runner)
@@ -963,7 +963,7 @@ class RunLifecycleTests(unittest.TestCase):
                     started.set()
                     while not request.cancel_requested():
                         time.sleep(0.001)
-                    finish.wait(timeout=3.0)
+                    finish.wait(timeout=30.0)
                     raise SchedulerCancelled("case boundary")
 
                 panel, rows, _ = self.make_panel(
