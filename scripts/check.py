@@ -98,13 +98,15 @@ QUALITY_STEPS = (
         ("uv", "run", "--no-sync", "mypy", *MYPY_SCOPE),
     ),
 )
+# Parallel workers; worksteal keeps a few slow process tests from idling the rest.
+PYTEST = ("uv", "run", "--no-sync", "pytest", "-n", "auto", "--dist", "worksteal")
 FAST_TEST_STEP = Step(
     "Fast pytest",
-    ("uv", "run", "--no-sync", "pytest", "-m", "not slow"),
+    (*PYTEST, "-m", "not slow"),
 )
 FULL_TEST_STEP = Step(
     "Full pytest",
-    ("uv", "run", "--no-sync", "pytest"),
+    PYTEST,
 )
 REPOSITORY_STEPS = (
     Step(

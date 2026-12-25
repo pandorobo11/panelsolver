@@ -133,7 +133,7 @@ class CasesPanelFixture:
         widget.close()
         delete(widget)
 
-    def wait_until(self, predicate, timeout: float = 3.0) -> None:
+    def wait_until(self, predicate, timeout: float = 30.0) -> None:
         deadline = time.monotonic() + timeout
         while not predicate():
             self.app.processEvents()

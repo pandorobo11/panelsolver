@@ -147,7 +147,7 @@ def _slow_sectional_worker(prepared, logfn):
     case_id = prepared.physical.row["case_id"]
     (root / f"{case_id}.started").write_text("started")
     if case_id == "fast_failure":
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 30
         while not (root / "slow_success.started").exists():
             if time.monotonic() >= deadline:
                 raise RuntimeError("second worker did not start")
