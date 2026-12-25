@@ -15,3 +15,130 @@
 .bd-article img[src$=".svg"] {
   background-color: white;
 }
+
+/* Workflow chart on the start page. The text is ordinary rST, so it can be
+   translated and linked. Theme colors follow the light and dark modes. */
+.workflow {
+  --flow-gap: 1.75rem;
+  --flow-line: var(--pst-color-text-muted);
+  container-type: inline-size;
+  max-width: 44rem;
+  margin: 1.25rem auto 2rem;
+  padding: 0;
+}
+
+.workflow .container {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.workflow p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.workflow p + p {
+  font-size: 0.8125rem;
+  color: var(--pst-color-text-muted);
+}
+
+.workflow .workflow-step,
+.workflow .workflow-output {
+  position: relative;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0.5rem;
+  background: var(--pst-color-surface);
+  text-align: center;
+}
+
+.workflow > .workflow-step {
+  max-width: 20rem;
+  margin: 0 auto var(--flow-gap);
+  border-left: 4px solid var(--pst-color-primary);
+}
+
+.workflow .workflow-run {
+  border-color: var(--pst-color-primary);
+  background: var(--pst-color-primary-bg);
+}
+
+.workflow .workflow-output {
+  border-color: var(--pst-color-success);
+  background: var(--pst-color-success-bg);
+}
+
+.workflow .workflow-branches {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding-top: var(--flow-gap);
+}
+
+.workflow .workflow-outputs {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: var(--flow-gap);
+}
+
+/* Arrows fill the gap below a box. They split into two before the branches. */
+.workflow .workflow-step::after,
+.workflow .workflow-run::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: var(--flow-gap);
+  background: var(--flow-line);
+  clip-path: polygon(
+    4px 0,
+    6px 0,
+    6px calc(100% - 9px),
+    10px calc(100% - 9px),
+    5px calc(100% - 2px),
+    0 calc(100% - 9px),
+    4px calc(100% - 9px)
+  );
+}
+
+.workflow .workflow-run::before {
+  top: auto;
+  bottom: 100%;
+}
+
+.workflow .workflow-branches::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(25% - 0.375rem);
+  right: calc(25% - 0.375rem);
+  border-top: 2px solid var(--flow-line);
+}
+
+@container (min-width: 34.01rem) {
+  .workflow > .workflow-step:has(+ .workflow-branches)::after {
+    clip-path: inset(0 4px);
+  }
+}
+
+@container (max-width: 34rem) {
+  .workflow .workflow-branches {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-top: 0;
+  }
+
+  .workflow .workflow-branches::before,
+  .workflow .workflow-run::before {
+    display: none;
+  }
+
+  .workflow .workflow-branch + .workflow-branch {
+    margin-top: var(--flow-gap);
+  }
+}

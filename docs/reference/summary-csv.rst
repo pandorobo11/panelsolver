@@ -32,13 +32,18 @@ The file is UTF-8 with a byte-order mark, which spreadsheet programs use to
 detect the encoding. The columns and values described on this page are
 guaranteed; exact number formatting is not.
 
-Columns are written in this order:
+Columns appear in this order:
 
-#. the standard input columns of the domain, in the order listed in the
+#. the standard input columns of the solver, in the order listed in the
    :doc:`FMF <fmf-case-table>` or :doc:`Hypersonic <hypersonic-case-table>` case
    table reference;
 #. your own extra input columns, in their order in the case table;
 #. the result columns below.
+
+Extra input columns cannot share a name with any result column below (such as
+``CD`` or ``scope``). A colliding name stops an ordinary CLI or GUI run before
+calculation starts, though the table can still be opened in the GUI and used for
+sectional runs.
 
 FMF result columns
 ~~~~~~~~~~~~~~~~~~
@@ -62,18 +67,18 @@ Hypersonic result columns
    ray_backend_used, CA, CY, CN, Cl, Cm, Cn, CD, CL, faces,
    shielded_faces, vtp_path
 
-Each domain writes exactly its listed result columns.
+Each solver writes exactly its listed result columns.
 
 Row structure
 -------------
 
 - Each case has one ``total`` row.
-- A case with several STL parts then has one ``component`` row per part, in
+- A case with several STL parts also has one ``component`` row per part, in
   ``stl_path`` order (component ID ``0``, ``1``, ...). A single-part case has
   only the ``total`` row.
-- The rows of one case always stay together.
-- In the final file, cases are in case-table order. While a run is still writing
-  checkpoints, cases appear in the order they finished.
+- All rows for one case stay together.
+- In the final file, cases appear in case-table order. While a run is still
+  writing checkpoints, cases appear in the order they finished.
 - Component rows repeat the case's input values and run times. Their
   coefficients, panel counts, ``component_id``, and ``component_stl_path``
   describe only that part. Part coefficients add up to the total, apart from
@@ -82,14 +87,16 @@ Row structure
 In the tables below, **blank** means an empty cell. The type column describes
 the value, not its exact text formatting.
 
-Provenance and timing fields
-----------------------------
+.. _provenance-and-timing-fields:
+
+Case information and timing
+---------------------------
 
 .. list-table::
    :header-rows: 1
 
    * - Column
-     - Domain
+     - Solver
      - Type / format
      - Unit
      - Rows
@@ -118,7 +125,7 @@ Provenance and timing fields
      - —
      - all
      - never
-     - Time at which this case began execution.
+     - Time when this case began execution.
    * - ``run_finished_at_utc``
      - common
      - ISO 8601 UTC timestamp ending in ``Z``
@@ -126,20 +133,24 @@ Provenance and timing fields
      - all
      - never
      - Time after this case's calculation and optional VTP write attempt
-       completed.
+       finished.
    * - ``run_elapsed_s``
      - common
      - floating-point number
      - s
      - all
      - never
-     - Monotonic elapsed time over the same per-case interval, including
-       optional VTP handling and excluding the final batch Summary CSV write.
+     - Monotonic elapsed time for this case, including writing its VTP file (if
+       enabled) and excluding the final batch Summary CSV write.
 
 .. _fmf-resolved-state-fields:
 
 FMF resolved-state fields
 -------------------------
+
+These columns record the final FMF flow inputs actually used by the
+calculation, whether you supplied them directly (Mode A) or the solver derived
+them from ``Mach`` and ``Altitude_km`` (Mode B).
 
 .. list-table::
    :header-rows: 1
@@ -155,8 +166,8 @@ FMF resolved-state fields
      - ``A`` or ``B``
      - all
      - never
-     - Resolved Sentman input mode. Mode A uses supplied ``S`` and ``Ti_K``;
-       Mode B derives them from ``Mach`` and ``Altitude_km``.
+     - Sentman input mode used. Mode A uses supplied ``S`` and ``Ti_K``; Mode B
+       derives them from ``Mach`` and ``Altitude_km``.
    * - ``out_S``
      - floating-point number
      - dimensionless
@@ -169,11 +180,11 @@ FMF resolved-state fields
      - K
      - all
      - never
-     - Incident free-stream translational static temperature actually used,
-       whether supplied in Mode A or obtained from the bundled atmosphere in
+     - Incident freestream translational static temperature actually used,
+       whether supplied in Mode A or looked up from the bundled atmosphere in
        Mode B.
 
-``Tw_K`` remains an input column. Summary CSV is the file source for FMF's
+``Tw_K`` remains an input column. The Summary CSV is the file source for FMF's
 resolved mode, speed ratio, and incident temperature.
 
 Attitude and row fields
@@ -183,7 +194,7 @@ Attitude and row fields
    :header-rows: 1
 
    * - Column
-     - Domain
+     - Solver
      - Type / format
      - Unit / values
      - Rows
@@ -195,8 +206,10 @@ Attitude and row fields
      - ``beta_sin``, ``beta_tan``, or ``bank``
      - all
      - never
-     - Normalized attitude input mode used to interpret the two input angles.
-       The corresponding VTP field is ``attitude_input_used``.
+     - Standardized (trimmed, lowercase) attitude mode actually used to
+       interpret the two input angles (``beta_sin`` when the input cell was
+       omitted or blank). The corresponding VTP field is
+       ``attitude_input_used``.
    * - ``alpha_stability_deg``
      - common
      - floating-point number
@@ -204,35 +217,38 @@ Attitude and row fields
      - all
      - never
      - Common stability angle in (-180°, 180°], including the documented zero
-       fallback.
+       fallback for lateral flow.
    * - ``velocity_hat_x_stl``
      - common
      - floating-point number
      - dimensionless
      - all
      - never
-     - X component of the evaluated unit STL flow direction.
+     - X component of the unit STL flow vector (direction in which the
+       freestream travels).
    * - ``velocity_hat_y_stl``
      - common
      - floating-point number
      - dimensionless
      - all
      - never
-     - Y component of the evaluated unit STL flow direction.
+     - Y component of the unit STL flow vector (direction in which the
+       freestream travels).
    * - ``velocity_hat_z_stl``
      - common
      - floating-point number
      - dimensionless
      - all
      - never
-     - Z component of the evaluated unit STL flow direction.
+     - Z component of the unit STL flow vector (direction in which the
+       freestream travels).
    * - ``scope``
      - common
      - text
      - ``total`` or ``component``
      - all
      - never
-     - Identifies whether the row covers the complete case geometry or one STL
+     - Identifies whether the row covers the whole case geometry or one STL
        component.
    * - ``component_id``
      - common
@@ -247,7 +263,7 @@ Attitude and row fields
      - —
      - component
      - ``scope=total``
-     - Resolved STL source path used to load this component.
+     - Resolved absolute STL source path used to load this component.
 
 The exact axes and angle transformations are defined in :doc:`Coordinate and
 attitude conventions <../methods/coordinate-and-attitude-conventions>`.
@@ -261,7 +277,7 @@ Execution and output fields
    :header-rows: 1
 
    * - Column
-     - Domain
+     - Solver
      - Type / format
      - Unit / values
      - Rows
@@ -273,16 +289,16 @@ Execution and output fields
      - ``not_used``, ``rtree``, or ``embree``
      - all
      - never
-     - Effective backend for the :doc:`ray-shielding method
-       <../methods/ray-shielding>`. It is ``not_used`` when ray shielding was
-       disabled; for input ``auto``, it records the backend actually selected.
+     - Effective backend for :doc:`ray shielding <../methods/ray-shielding>`.
+       It is ``not_used`` when ray shielding was disabled; for input ``auto``,
+       it records the backend actually selected.
    * - ``faces``
      - common
      - non-negative integer
      - panel count
      - all
      - never
-     - Number of triangular panels represented by the row's scope.
+     - Number of triangular panels in the row's scope.
    * - ``shielded_faces``
      - common
      - non-negative integer
@@ -302,8 +318,8 @@ Execution and output fields
        rows are always blank because one case VTP contains every component.
 
 Use ``vtp_path`` to identify files written by the current run. For handling
-older retained files, checkpoints, and write failures, see :doc:`Batch execution
-and recovery <../guides/batch-runs>`.
+older retained files, checkpoints, and write failures, see :doc:`Batch runs and
+recovery <../guides/batch-runs>`.
 
 Force and moment coefficient fields
 -----------------------------------

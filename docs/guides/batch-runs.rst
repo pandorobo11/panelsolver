@@ -1,10 +1,53 @@
 Batch runs and recovery
 =======================
 
-This page explains the settings for runs with many cases, and what you can still
-use after a run is cancelled or something fails. It applies to both the CLI and
-the GUI. Sectional batches follow their own rules, described in :doc:`Sectional
-loads and Cp <sectional>`.
+This page explains what you have after a normal finish, cancellation, or error,
+how workers and checkpoints work, and how to rerun missing cases safely. It
+applies to ordinary CLI and GUI runs. Sectional runs have their own rules in
+:doc:`Sectional loads and Cp <sectional>`.
+
+What you have after a run
+-------------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Outcome
+     - Summary CSV
+     - VTP files
+     - Next step
+   * - Normal finish
+     - Complete file in case-table order.
+     - Every case with ``save_vtp_on=1`` written; ``vtp_path`` filled.
+     - Use the results.
+   * - Cancelled
+     - Holds only cases saved by the last checkpoint (in completion order). If
+       no checkpoint ran, no new file is written and any older file stays.
+     - VTP files written before the stop remain.
+     - Rerun missing cases into a new CSV file (:ref:`below
+       <rerun-missing-cases>`), or rerun the whole table.
+   * - Failed case
+     - Batch stops. Same as cancellation: only the last checkpoint is on disk.
+     - VTP files written before the failure remain.
+     - Fix the failing case, then rerun into a new CSV or rerun the whole
+       table.
+   * - Failed VTP write
+     - Complete file; ``vtp_path`` is blank for the failed case.
+     - The failed VTP was not written (an older file with the same name may
+       still exist). Other VTPs remain.
+     - Check **Diagnostics** and ``vtp_path``; fix the folder or permissions
+       and rerun if you need that VTP.
+   * - Failed checkpoint write
+     - Previous checkpoint usually stays intact; calculation continues and
+       still attempts the final Summary CSV write.
+     - Unaffected.
+     - Check the final save message and **Diagnostics**.
+   * - Failed final Summary CSV write
+     - Last checkpoint (or older file) stays on disk; it may be incomplete or
+       out of order.
+     - VTP files from the run remain.
+     - In the GUI, use **Retry Save...** without recalculating. In the CLI, fix
+       the cause and rerun.
 
 .. _workers-and-result-order:
 
@@ -12,102 +55,108 @@ Workers and result order
 ------------------------
 
 **Workers** (GUI) or ``--workers`` (CLI) sets how many cases run at the same
-time. With ``1``, cases run one after another. With any worker count, execution
-and completion order can differ from case-table order, so progress messages and
-Diagnostics may also differ. The final Summary CSV is always in case-table
-order.
+time. The default is ``1`` (one case after another). In the GUI, the maximum is
+your computer's CPU count.
+
+More workers can speed up large tables, especially when ray shielding is on,
+but each worker uses extra memory. For small tables, ``1`` worker is often just
+as fast because starting worker processes takes time.
+
+With any worker count, cases can run and finish in a different order than the
+case table, so progress messages and **Diagnostics** may also appear out of
+order. When all cases succeed, the final Summary CSV is always written in
+case-table order.
 
 .. _checkpoints:
 
 Checkpoints
 -----------
 
-During a long run, Panel Solver can save finished results to the Summary CSV
-before the whole run is done. Set the interval with **Checkpoint** (GUI, under
+During a long run, Panel Solver can save finished cases to the Summary CSV
+before the whole batch ends. Set the interval with **Checkpoint** (GUI, under
 **Show advanced**) or ``--checkpoint-every-cases`` (CLI). The default is
-``2000``.
+``2000`` cases; ``0`` turns checkpoints off (the final Summary CSV is still
+written).
 
-- Every time another N cases finish, the results not yet saved are written to
-  the Summary CSV. The first checkpoint replaces any older file at that path;
-  later checkpoints add rows to the end.
-- While the run is in progress, rows appear in the order the cases finished.
-- When all cases are done, the file is rewritten once more in case-table order.
-- ``0`` turns checkpoints off. The final Summary CSV is still written.
-- Cancelling or a failed case does not trigger an extra save.
+- Every time another N cases finish, the newly finished cases are saved to the
+  Summary CSV in completion order.
+- The first checkpoint replaces any older file at that destination. Later
+  checkpoints append rows to the end of the file.
+- When all cases finish, the complete file is written once more in case-table
+  order.
+- Cancelling or a failed case does **not** trigger an extra checkpoint save. If
+  no checkpoint succeeded before the stop, no new Summary CSV is written.
 
-A checkpoint file is an ordinary Summary CSV that you can open at any time. It
-contains results only; a run cannot be resumed from it. To fill in cases that
-are missing, rerun just those cases with ``--cases`` (CLI) or by selecting their
-rows (GUI).
+A checkpoint file is an ordinary Summary CSV that you can inspect while a run
+is still going. It holds results only; Panel Solver cannot resume a run from
+it.
+
+.. _rerun-missing-cases:
+
+Rerun missing cases safely
+--------------------------
+
+Running a subset of cases into the **same** Summary CSV path replaces that file
+with **only** the rerun cases, discarding earlier results.
+
+To fill in missing cases without losing earlier results:
+
+#. Keep the original checkpoint CSV untouched (or copy it to a safe name).
+#. Identify which ``case_id`` values are missing from the checkpoint CSV.
+#. Run only those missing cases—using ``--cases`` in the CLI or selecting their
+   rows in the GUI—and save to a **new** output file (for example
+   ``outputs/missing_cases_result.csv``).
+#. Check the selected IDs in the new CSV, then combine the two CSV files
+   yourself, making sure no ``case_id`` is duplicated.
+
+If the table is small or quick to run, rerunning the entire table into one
+fresh Summary CSV is simpler and avoids manual merging.
 
 .. _cancellation-and-calculation-failures:
 
 Cancellation and calculation failures
 -------------------------------------
 
-Cancellation is checked between cases. A case that is already running, for
-example one doing a large :doc:`ray-shielding <../methods/ray-shielding>` query,
-finishes first.
+Cancellation is checked between cases. A case already running (for example a
+large :doc:`ray-shielding <../methods/ray-shielding>` query) finishes first
+before the batch stops.
 
-After you cancel:
-
-- the Summary CSV contains the cases saved by the last checkpoint;
-- cases finished after that checkpoint are not saved;
-- VTP files written so far remain;
-- a complete final Summary CSV is not written.
-
-If a case fails to calculate, for example because its geometry cannot be loaded,
-the batch stops. Results already saved remain, as described above.
+If a case fails to calculate (for example because an STL mesh cannot be loaded
+or has degenerate triangles), the batch stops. Results saved by earlier
+checkpoints and VTP files already written remain on disk, but no final Summary
+CSV is written.
 
 When a result file cannot be written
 ------------------------------------
 
-File-writing problems are reported separately from calculation failures. The
-calculations themselves are not lost.
+File-writing failures are reported separately from calculation failures. The
+calculated results themselves are not lost:
 
-.. list-table::
-   :header-rows: 1
+- **VTP write failure:** Panel Solver keeps the case's coefficients, continues
+  with the remaining cases, and leaves ``vtp_path`` blank for that case. An
+  older VTP with the same name may still exist; the GUI does not load it
+  automatically.
+- **Checkpoint write failure:** Panel Solver logs the error and keeps
+  calculating. It still tries to write the final Summary CSV. If the failed
+  write may have left an incomplete last line, **Diagnostics** warns you and no
+  further checkpoints are written in that run.
+- **Final Summary CSV write failure:** In the GUI, **Retry** in the error
+  dialog or **Retry Save...** beside **Cancel** saves the complete results
+  without recalculating or rewriting VTPs. It stays available until you close
+  the window; see :ref:`Using the GUI <if-the-summary-csv-cannot-be-saved>`.
+  **Retry Save...** is not available in the CLI.
 
-   * - Problem
-     - What Panel Solver does
-     - What you can still use
-   * - A VTP file or its folder cannot be written
-     - Keeps that case's coefficients and continues with the next case.
-     - The case still appears in the Summary CSV, with an empty ``vtp_path``.
-       Other VTP files from the run remain.
-   * - A checkpoint cannot be written
-     - Reports the error, keeps calculating, and tries again at the next
-       checkpoint.
-     - The previous checkpoint usually stays intact. If Diagnostics reports that
-       the file end may be incomplete, check it before use.
-   * - The final Summary CSV cannot be written
-     - Reports that the final file could not be saved.
-     - The last checkpoint (or an older file) stays in place, but it may not
-       contain every case and may not be in table order. In the GUI, use **Retry
-       Save...** to save the complete result without recalculating.
+File safety and interruptions
+-----------------------------
 
-If a VTP write fails, an older file with the same name may still exist. Use
-Diagnostics and the Summary CSV ``vtp_path`` column to see which files this run
-wrote. The GUI does not load the older file automatically.
-
-**Retry Save...** in the GUI is available only after the final save fails, and
-only until you close the window. It is not available in the CLI. See :ref:`Using
-the GUI <if-the-summary-csv-cannot-be-saved>`.
-
-Write durability guarantee
---------------------------
-
-- The first checkpoint, the final Summary CSV, and each VTP are written to a
-  temporary file first and then moved into place. If writing fails, the old file
-  is left unchanged.
-- On macOS and Linux, these files get the permissions your umask gives any new
-  file (for example ``-rw-r--r--`` with umask ``022``). Replacing an existing
-  file does not keep its old permissions.
-- Later checkpoints add rows directly to the end of the file. If the computer
-  loses power or the process is killed during that write, the last row or case
-  may be incomplete. Check the file before using it after such an interruption.
-- Files written before a cancellation or failure remain. To tell them apart from
-  older files, use Diagnostics, the Summary CSV ``vtp_path`` column, and the
-  case ID and ``case_signature`` stored in each VTP. A Summary CSV from an
-  earlier run stays at the path until the first checkpoint of the new run
-  replaces it.
+- The first checkpoint, the final Summary CSV, and each VTP file are written to
+  a temporary file first and then moved into place, so a failed write leaves
+  any previous file unchanged.
+- On macOS and Linux, a replaced file gets your default file permissions
+  (umask), not the permissions of the old file.
+- Later checkpoints append directly to the end of the Summary CSV. If a power
+  loss or process kill interrupts a checkpoint write, check the last saved case
+  before using the file.
+- To tell fresh files from older files after a stop, check **Diagnostics**,
+  ``vtp_path`` in the Summary CSV, and the ``case_id`` and ``case_signature``
+  stored in each VTP.

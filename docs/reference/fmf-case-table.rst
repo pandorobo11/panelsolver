@@ -1,14 +1,30 @@
 FMF case table
 ==============
 
-This page lists every column of an FMF case table. Columns can be in any order.
-In the Summary CSV, these input columns are written in the order shown here,
-followed by any extra columns of your own. For file formats, paths, and the
-checks that apply to every table, see :doc:`Preparing cases
-<../guides/preparing-cases>` and its :ref:`common validation
-<common-validation>` list. Leaving out a column with a default, or leaving its
-cell empty, uses the default (see :ref:`Columns and defaults
-<columns-and-defaults>`).
+This page lists every column of an FMF case table. Columns can appear in any
+order. In the Summary CSV, these standard input columns appear in the order
+shown here, followed by any extra columns of your own. Do not name an extra
+column after a Summary CSV result column (such as ``CD`` or ``scope``): that
+stops an ordinary CLI or GUI run before calculation starts, though the table
+can still be opened in the GUI and used for sectional runs.
+
+For file formats, paths, and checks that apply to every table, see
+:doc:`Preparing cases <../guides/preparing-cases>` and its
+:ref:`common validation <common-validation>` list. Omitting a column with a
+default, or leaving its cell empty, uses the default (see
+:ref:`Columns and defaults <columns-and-defaults>`).
+
+**Flow input modes.** Always fill ``Tw_K``, and fill exactly one complete flow
+pair on each row:
+
+- **Mode A:** ``S`` (molecular speed ratio) and ``Ti_K`` (freestream static gas
+  temperature).
+- **Mode B:** ``Mach`` and ``Altitude_km``. The FMF solver looks up the static
+  gas temperature, speed of sound, and mean molecular speed at that altitude in
+  the bundled US Standard Atmosphere 1976 table, and derives ``S`` and ``Ti_K``
+  from them.
+
+One table may mix Mode A and Mode B rows if all four columns are present.
 
 .. list-table::
    :header-rows: 1
@@ -37,59 +53,60 @@ cell empty, uses the default (see :ref:`Columns and defaults
      - Mode A
      - blank
      - dimensionless, > 0
-     - Molecular speed ratio, ``V_inf / sqrt(2 R Ti)``; ``R`` is the incident
-       gas's specific gas constant
+     - Molecular speed ratio, ``V_inf / sqrt(2 R Ti)``, where ``R`` is the
+       specific gas constant of the incident gas
    * - ``Ti_K``
      - Mode A
      - blank
      - K, > 0
-     - Free-stream incident translational (static) temperature; not
+     - Freestream incident translational (static) gas temperature, not
        total/stagnation temperature
    * - ``Mach``
      - Mode B
      - blank
      - dimensionless, > 0
-     - Mach used to derive ``S``
+     - Freestream Mach number used to derive ``S``
    * - ``Altitude_km``
      - Mode B
      - blank
      - km, 0–1000 inclusive
-     - Geometric altitude for the bundled-atmosphere lookup
+     - Geometric altitude for the bundled US1976 atmosphere lookup
    * - ``Tw_K``
      - yes
      - —
      - K, > 0
-     - Wall temperature, used as the diffusely reflected molecular temperature
+     - Surface wall temperature, used as the diffusely reflected molecular
+       temperature
    * - ``alpha_deg``
      - yes
      - —
      - degrees
-     - First attitude value; interpretation depends on ``attitude_input``
+     - First attitude value; meaning depends on ``attitude_input``
    * - ``beta_or_bank_deg``
      - yes
      - —
      - degrees
-     - Second attitude value; interpretation depends on ``attitude_input``
+     - Second attitude value; meaning depends on ``attitude_input``
    * - ``attitude_input``
      - no
      - ``beta_sin``
      - ``beta_sin``, ``beta_tan``, ``bank``
-     - Attitude representation used to interpret the two values
+     - Attitude representation used to interpret the two angles
    * - ``ref_x_m``
      - yes
      - —
      - m
-     - Moment reference X in STL frame
+     - Moment reference X in the STL frame
    * - ``ref_y_m``
      - yes
      - —
      - m
-     - Moment reference Y in STL frame
+     - Moment reference Y in the STL frame
    * - ``ref_z_m``
      - yes
      - —
      - m
-     - Moment reference Z in STL frame
+     - Moment reference Z in the STL frame
    * - ``Aref_m2``
      - yes
      - —
@@ -114,8 +131,7 @@ cell empty, uses the default (see :ref:`Columns and defaults
      - no
      - ``0``
      - ``0`` or ``1``
-     - Enable the :doc:`ray-occlusion shielding method
-       <../methods/ray-shielding>`
+     - Enable :doc:`ray shielding <../methods/ray-shielding>`
    * - ``ray_backend``
      - no
      - ``auto``
@@ -127,17 +143,10 @@ cell empty, uses the default (see :ref:`Columns and defaults
      - ``0`` or ``1``
      - ``1`` writes the case VTP; ``0`` skips it
 
-**Flow input modes.** Fill exactly one complete pair on each row:
+The Summary CSV records which flow mode was used (``mode``) and the ``out_S``
+and ``out_Ti_K`` values actually used. See the :ref:`FMF method page
+<flow-inputs>` for the Mode B conversion and how ``Tw_K`` is used.
 
-- **Mode A:** ``S`` and ``Ti_K``, the molecular speed ratio and gas temperature.
-- **Mode B:** ``Mach`` and ``Altitude_km``. Panel Solver looks up the gas
-  temperature and speed at that altitude in the bundled US Standard Atmosphere
-  1976 table and works out ``S`` and ``Ti_K`` from them.
-
-The Summary CSV records which mode was used and the ``S`` and ``Ti_K`` values
-actually used. The :ref:`FMF method page <flow-inputs>` gives the conversion and
-explains how the wall temperature is used.
-
-For attitude modes and their ranges, see :ref:`Preparing cases
+For attitude modes and their accepted ranges, see :ref:`Preparing cases
 <attitude-modes>`. Axes and signs are defined in :doc:`Coordinate and attitude
 conventions <../methods/coordinate-and-attitude-conventions>`.

@@ -26,12 +26,20 @@ below define every field, for use in your own scripts or other tools.
 Guaranteed VTP contents
 -----------------------
 
+Each VTP file stores three kinds of data:
+
+- **the mesh** — vertex coordinates (points) and triangle connectivity (cells);
+- **per-panel arrays** (*cell data*) — one value or 3-vector per triangle, in
+  triangle-cell order;
+- **whole-file metadata** (*field data*) — single-element arrays describing the
+  case as a whole.
+
 Panel Solver's compatibility guarantee covers the mesh, cell-data arrays, and
-field-data arrays described below, including their names, associations, shapes,
-stored dtypes, units, meanings, and roles in integration. Numeric values are
-compared with the tolerance appropriate to the selected physical model. The
-guarantee does not cover XML element order, binary encoding details,
-compression, temporary files, or byte-for-byte equality.
+field-data arrays below, including their names, associations, shapes, stored
+dtypes, units, meanings, and roles in integration. Numeric values are compared
+with the tolerance appropriate to the selected physical model. The guarantee
+does not cover XML element order, binary encoding details, compression,
+temporary files, or byte-for-byte equality.
 
 There are no Panel Solver-defined point-data arrays. Every cell-data array is
 aligned with the VTP triangle-cell order. Array names are case-sensitive.
@@ -86,11 +94,11 @@ Common cell data
      - ``(n_faces, 3)``
      - ``float64``
      - dimensionless
-     - Per-face force-coefficient contribution in STL axes after multiplying
-       local traction by ``area_m2 / Aref_m2``.
+     - One panel's contribution to the vehicle's force coefficient in STL axes:
+       local traction multiplied by ``area_m2 / Aref_m2``.
      - **Integrated value.** Summing all rows gives the total STL-frame force
        coefficient; summing one ``stl_index`` subset gives that component's
-       force coefficient. Moments use the same face force with the configured
+       force coefficient. Moments use the same panel force with the configured
        lever arm.
    * - ``area_m2``
      - ``(n_faces,)``
@@ -102,27 +110,27 @@ Common cell data
      - ``(n_faces,)``
      - ``float64``
      - m
-     - Face-centroid X coordinate in the STL frame.
-     - Geometry/provenance; the three center arrays define the moment lever arm
+     - Panel-centroid X coordinate in the STL frame.
+     - Geometry/case record; the three center arrays define the moment lever arm
        with the configured reference point.
    * - ``center_y_stl_m``
      - ``(n_faces,)``
      - ``float64``
      - m
-     - Face-centroid Y coordinate in the STL frame.
-     - Geometry/provenance; used with the other center coordinates for moments.
+     - Panel-centroid Y coordinate in the STL frame.
+     - Geometry/case record; used with the other center coordinates for moments.
    * - ``center_z_stl_m``
      - ``(n_faces,)``
      - ``float64``
      - m
-     - Face-centroid Z coordinate in the STL frame.
-     - Geometry/provenance; used with the other center coordinates for moments.
+     - Panel-centroid Z coordinate in the STL frame.
+     - Geometry/case record; used with the other center coordinates for moments.
    * - ``shielded``
      - ``(n_faces,)``
      - ``uint8``
      - ``0`` or ``1``
-     - :doc:`Ray-occlusion <../methods/ray-shielding>` mask. ``1`` means the
-       panel was geometrically shielded for this case.
+     - :doc:`Ray-shielding <../methods/ray-shielding>` mask. ``1`` means the
+       panel was geometrically blocked for this case.
      - Shielded panels have exact-zero local traction and therefore exact-zero
        ``C_face_stl``. A Hypersonic leeward ``shield`` selector is a different
        pressure rule and does not set this mask.
@@ -131,13 +139,13 @@ Common cell data
      - ``int32``
      - zero-based component ID
      - Input-STL/component assignment in ordered ``stl_path`` order.
-     - Selects the faces used for each component row in the Summary CSV.
+     - Selects the panels used for each component row in the Summary CSV.
    * - ``theta_deg``
      - ``(n_faces,)``
      - ``float64``
      - degrees
      - Angle ``acos(n_out_stl · Vhat_stl)`` between the outward panel normal and
-       the resolved flow direction, in the range 0–180 degrees.
+       the direction in which the flow travels, in the range 0–180 degrees.
      - Diagnostic/model geometry scalar.
 
 The relationship between ``C_face_stl``, whole-case coefficients, frames, signs,
@@ -238,18 +246,18 @@ Every common field-data array has shape ``(1,)``.
    * - ``velocity_hat_x_stl``
      - ``float64``
      - dimensionless
-     - X component of the evaluated unit STL flow direction; matches Summary
-       CSV.
+     - X component of the unit STL flow vector (direction in which the
+       freestream travels); matches Summary CSV.
    * - ``velocity_hat_y_stl``
      - ``float64``
      - dimensionless
-     - Y component of the evaluated unit STL flow direction; matches Summary
-       CSV.
+     - Y component of the unit STL flow vector (direction in which the
+       freestream travels); matches Summary CSV.
    * - ``velocity_hat_z_stl``
      - ``float64``
      - dimensionless
-     - Z component of the evaluated unit STL flow direction; matches Summary
-       CSV.
+     - Z component of the unit STL flow vector (direction in which the
+       freestream travels); matches Summary CSV.
    * - ``alpha_deg``
      - ``float64``
      - degrees

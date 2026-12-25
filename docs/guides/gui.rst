@@ -1,24 +1,24 @@
 Using the GUI
 =============
 
-Start the GUI for a flow domain:
+Start the GUI for a solver:
 
 .. code-block:: bash
 
    panelsolver-gui fmf
    panelsolver-gui hypersonic
 
-The window title shows the domain: ``Panel Solver — FMF`` or ``Panel Solver —
-Hypersonic``.
+The window title shows the active solver: ``Panel Solver — FMF`` or
+``Panel Solver — Hypersonic``.
 
 .. image:: ../assets/screenshots/gui-overview.png
    :alt: Panel Solver Hypersonic GUI with a loaded multi-case table and empty Viewer
 
 *A loaded Hypersonic case table, ready to run and inspect.*
 
-The window has three areas: the case table at the top, the Viewer below it, and
-the Diagnostics log. Drag the divider between the table and the Viewer to resize
-them.
+The window has three areas: the case table at the top, the **Viewer** below it,
+and the **Diagnostics** log for warnings and errors. Drag the divider between
+the table and the **Viewer** to resize them.
 
 .. _run-cases:
 
@@ -109,19 +109,17 @@ Work with the case table
   show units, and the **Case ID** column stays visible while you scroll
   sideways.
 - After clicking the table, use **Up** and **Down** to move the selected row,
-  and **Shift+Up** or **Shift+Down** to extend the selection. This changes which
-  cases run, just like clicking does. **Tab** moves into the table and out to
-  the next control without changing the selection.
-- Other keys can change the selection too. For example, **Right** or **End** can
-  reduce a multiple selection to one row, and typing letters jumps to a match in
-  the current column. Check **Run scope** before you run.
+  and **Shift+Up** or **Shift+Down** to extend the selection. **Tab** moves
+  into the table and out to the next control without changing the selection.
+  Keyboard navigation can change which cases are selected, so check **Run
+  scope** before running.
 - Hover over a geometry cell to see its full path. If the input path is too long
   for its field, the start is shortened; hover over it, or right-click and
   choose **Copy Path**.
-- The window position, divider position, column widths, Diagnostics visibility,
-  and **Show advanced** state are remembered for each domain. **View > Reset
-  Layout** restores the original layout. Open files, selections, run settings,
-  and color ranges are not remembered.
+- The window position, divider position, column widths, **Diagnostics**
+  visibility, and **Show advanced** state are remembered for each solver.
+  **View > Reset Layout** restores the original layout. Open files, selections,
+  run settings, and color ranges are not remembered.
 
 View results and run sectional batches
 --------------------------------------
@@ -152,9 +150,10 @@ the warning and error counts.
        not be loaded.
      - Read Diagnostics for the cause.
    * - **Completed with output errors**
-     - All cases were calculated, but a VTP or the Summary CSV could not be
-       written.
-     - Read the error summary and Diagnostics.
+     - All cases were calculated, but a VTP, an intermediate checkpoint, or the
+       final Summary CSV could not be written.
+     - Check the final save message and **Diagnostics** (even if a checkpoint
+       failed, the final Summary CSV may still have succeeded).
 
 Error messages in the Viewer include a **Diagnostics** button that opens the
 log. If a VTP could not be written, an older file with the same name may still

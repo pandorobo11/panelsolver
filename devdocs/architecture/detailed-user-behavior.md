@@ -55,6 +55,20 @@ explains cancellation boundaries and which outputs remain available.
 The retained projection and export worker are described in
 [Architecture: Execution and artifacts](overview.md#execution-and-artifacts).
 
+In the case table, Qt keyboard navigation can also change the active row
+selection: keys such as **Right** or **End** can collapse a multi-row selection
+to a single row, and typing letters jumps to a matching cell in the current
+column.
+
+## GUI Viewer image folder lifecycle
+
+User summary: [Viewing results in the GUI](../../docs/guides/gui-viewer.rst).
+
+When **Save Image...** or **Save Selected Images...** opens the file dialog,
+if the suggested `images` folder does not exist yet it is created so the dialog
+can start inside it. If the user cancels or saves elsewhere, that folder is
+removed again as long as it is still empty.
+
 ## GUI sectional dialogs
 
 User summary: [Sectional loads and Cp](../../docs/guides/sectional.rst).

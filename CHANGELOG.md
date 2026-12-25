@@ -16,6 +16,10 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 - The offline manual has a new look with dark mode and full-text search.
 
+- Rewrite the offline manual in plainer language. New **Basic concepts** and
+  **Reading results** pages explain the main terms and how to check a result,
+  and Troubleshooting can now be searched by error message.
+
 - The CLI help, CLI run summary, and GUI **Help > About** now say "solver"
   instead of "domain" for the choice between FMF and Hypersonic. The `fmf` and
   `hypersonic` command names are unchanged.

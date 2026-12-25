@@ -1,11 +1,17 @@
 Sectional Cp CSV
 ================
 
-Each row is **one straight line segment where a cutting plane crosses one
-panel**. The row stores both end points of the segment and that panel's value.
-The value is constant along the segment. Values are not interpolated, averaged,
-or smoothed between neighbouring panels. To plot against position, you can use
-the midpoint of the two end points.
+A row normally represents **one straight line segment where a cutting plane
+crosses one panel**. Empty, failed, and some warning planes have a single
+status-only row instead, with the segment and value columns left blank.
+
+For a segment row, both endpoints and that panel's value are stored. The value
+is constant along the segment: it is not interpolated, averaged, or smoothed
+between neighbouring panels. To plot against position, you can use the midpoint
+of the two endpoints.
+
+**Reading order:** check ``batch_status`` first, then ``plane_status``, and
+then the segment coordinates and ``scalar_value``.
 
 .. list-table::
    :header-rows: 1
@@ -33,7 +39,7 @@ the midpoint of the two end points.
    * - ``plane_status``
      - ``ok``, ``empty``, ``warning``, or ``failed``.
    * - ``omitted_segment_count``
-     - Number of collapsed segments omitted from this plane; zero for
+     - Number of collapsed segments omitted from this plane: zero for
        ``ok``/``empty``, positive for ``warning``, blank for ``failed`` because
        extraction is incomplete.
    * - ``component_id``, ``face_id``
@@ -50,7 +56,7 @@ Row order
 ---------
 
 Rows are ordered by case (case-table order), then definition (file order), then
-plane (increasing ``plane_index``), then panel (mesh order). The two end points
+plane (increasing ``plane_index``), then panel (mesh order). The two endpoints
 of a segment are in an arbitrary order: they do not tell you the direction
 around a contour or the upper or lower surface. Segments are not joined into
 contours, and separate parts are not merged.
@@ -65,7 +71,7 @@ Special cases
 - A plane that lies exactly in the plane of a triangle makes that whole plane
   fail, because the cut is an area rather than a line. Other planes and
   definitions still run.
-- An empty or failed plane gets one status row with the segment and value
+- An empty or failed plane gets one status-only row with the segment and value
   columns empty.
 - A definition that cannot be applied to the case's geometry gets one failed
   row, with ``plane_index`` and the resolved fields empty.
@@ -75,14 +81,15 @@ Special cases
 Very short segments
 -------------------
 
-If both end points of a segment round to exactly the same coordinates, that
+If both endpoints of a segment round to exactly the same coordinates, that
 segment is left out and the plane gets status ``warning``. All other segments
 are kept with their values. ``omitted_segment_count`` is the number of segments
 left out in that plane; it is repeated on every row of the plane, so do not add
-it up across rows. If no segments remain, the plane gets one warning row with
-empty segment and value columns. Warning planes count as completed. The GUI and
-CLI logs list the affected panel indices (zero-based). The CSV has no message
-column; the Python API keeps a ``message`` for each plane.
+it up across rows. If no segments remain, the plane gets one status-only
+warning row with empty segment and value columns. Warning planes count as
+completed. The GUI and CLI logs list the affected panel indices (zero-based).
+The CSV has no message column; the Python API keeps a ``message`` for each
+plane.
 
 Only segments that become a single point after rounding are left out; short
 segments are kept. No tolerance is applied to snap nearby surfaces together. The
@@ -96,5 +103,10 @@ The CSV is written in one step, so an existing file is either fully replaced or
 left unchanged. Finished planes are saved even when the batch status is
 ``failed``. If no extraction finished, the file is not written. Cancellation
 takes effect between definitions (one worker) or between cases (several
-workers); a plane that is being calculated finishes first. Running Sectional Cp
-does not change any Summary CSV, sectional load CSV, or VTP file.
+workers); a plane that is being calculated finishes first.
+
+Running Sectional Cp does not create or update any Summary CSV, sectional load
+CSV, or VTP file. However, overwrite protection covers only the case table,
+sectional definition CSV, and STL files. Choose a separate output path (``-o``
+or the save dialog) so you do not overwrite an existing Summary CSV, sectional
+load CSV, or VTP file.

@@ -1,37 +1,44 @@
 Installation
 ============
 
+Panel Solver can be installed from a prebuilt Python package file (a **wheel**,
+``.whl``) or from a source checkout. An optional ``rayaccel`` extra installs
+the faster Embree backend for :doc:`ray shielding <../methods/ray-shielding>`;
+without it, Panel Solver uses the built-in ``rtree`` backend.
+
 Requirements
 ------------
 
+Current source installations require:
+
 - Python 3.12 or newer.
-- Windows, macOS 14.4 or newer, or Linux on a platform supported by the required
-  packages (Qt, PyVista/VTK, Trimesh, SciPy, pandas, and rtree).
+- Windows, macOS 14.4 or newer, or Linux on a platform supported by the
+  required packages (Qt, PyVista/VTK, Trimesh, SciPy, pandas, and rtree).
 - A normal desktop display for the GUI.
 
-On macOS, version 14.4 or newer is required because Qt 6.12 needs it. ``pip``
-cannot install PySide6 6.12.1 on macOS 13 or older. On macOS 14.0 to 14.3,
-``pip`` can install it, but Qt does not support those versions, so update macOS
-first.
+Check the Python and macOS requirements for the version you install, especially
+if you need Embree:
 
-On Apple Silicon Macs, the optional ``rayaccel`` extra requires Python 3.12 or
-3.13 and macOS 15 or newer, because its ``embreex4`` packages exist only for
-those versions. Without this extra, Panel Solver uses the ``rtree`` backend.
+- On macOS 14.0 to 14.3, update macOS to 14.4 or newer before installing.
+- On Apple Silicon Macs, the optional ``rayaccel`` extra requires Python 3.12
+  or 3.13 and macOS 15 or newer.
 
-The v0.2.0rc1 wheel was built before this change. On macOS it installs PySide6
-6.9.0 and needs Python 3.12 or 3.13.
+.. note::
 
-Install a wheel
----------------
+   Earlier wheel releases can have narrower requirements. In particular, the
+   ``v0.2.0rc1`` wheel on macOS requires Python 3.12 or 3.13 (it installs
+   PySide6 6.9.0).
 
-In the folder that contains the wheel file, run:
+Install from a wheel
+--------------------
+
+In the folder that contains the ``.whl`` file, run:
 
 .. code-block:: bash
 
    python -m pip install ./panelsolver-0.2.0rc1-py3-none-any.whl
 
-To also install the faster Embree backend for :doc:`ray shielding
-<../methods/ray-shielding>`, add the ``rayaccel`` extra:
+To include the optional Embree backend (``rayaccel``):
 
 .. code-block:: bash
 
@@ -40,13 +47,13 @@ To also install the faster Embree backend for :doc:`ray shielding
 Install from a source checkout
 ------------------------------
 
-From the repository folder:
+From the repository folder, run:
 
 .. code-block:: bash
 
    python -m pip install .
 
-With Embree:
+To include the optional Embree backend:
 
 .. code-block:: bash
 
