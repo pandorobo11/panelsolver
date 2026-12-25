@@ -331,10 +331,32 @@ class FlowLayout(QtWidgets.QLayout):
 class _PinnedDelegate(QtWidgets.QStyledItemDelegate):
     def initStyleOption(self, option, index) -> None:
         super().initStyleOption(option, index)
-        if self.parent().hasFocus():
+        table = self.parent()
+        if table.hasFocus():
             option.state |= QtWidgets.QStyle.StateFlag.State_Active
+            if index == table.currentIndex():
+                option.state |= QtWidgets.QStyle.StateFlag.State_HasFocus
         else:
             option.state &= ~QtWidgets.QStyle.StateFlag.State_Active
+
+
+class _PinnedView(QtWidgets.QTableView):
+    """Follow the parent table's focus without a Qt focus proxy.
+
+    PySide records a focus proxy as a child of the proxying widget. Using the
+    parent as proxy makes an ownership cycle, on which PySide 6.12.1 loops
+    forever in the next call that returns a child, such as verticalHeader().
+    """
+
+    def initViewItemOption(self, option) -> None:
+        super().initViewItemOption(option)
+        # Qt clears this when the view itself has no focus.
+        if self.parent().hasFocus():
+            option.state |= QtWidgets.QStyle.StateFlag.State_Active
+
+    def focusInEvent(self, event) -> None:
+        super().focusInEvent(event)
+        self.parent().setFocus(event.reason())
 
 
 class FrozenCaseTable(QtWidgets.QTableWidget):
@@ -342,7 +364,7 @@ class FrozenCaseTable(QtWidgets.QTableWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        self.frozen = QtWidgets.QTableView(self)
+        self.frozen = _PinnedView(self)
         self.frozen.setProperty("workbenchPinned", True)
         for table in (self, self.frozen):
             table.setProperty("workbenchCases", True)
@@ -359,8 +381,9 @@ class FrozenCaseTable(QtWidgets.QTableWidget):
         self.frozen.setEditTriggers(
             QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
         )
-        self.frozen.setFocusProxy(self)
-        self.frozen.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        # Neither view takes focus from a click or Tab; setFocus() still works.
+        for table in (self, self.frozen):
+            table.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.frozen.setAlternatingRowColors(True)
         self.frozen.verticalHeader().hide()
         self.frozen.setHorizontalScrollBarPolicy(
