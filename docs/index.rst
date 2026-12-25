@@ -15,25 +15,72 @@ New users should start with :doc:`Installation <getting-started/installation>`,
 Workflow
 --------
 
-.. code-block:: text
+.. container:: workflow
 
-   Choose FMF or Hypersonic solver
-                  │
-                  ▼
-     Case table + STL geometry
-                  │
-                  ▼
-            Select cases
-                  │
-        ┌─────────┴─────────────────┐
-        ▼                           ▼
-   Ordinary run                Sectional run
-        │                      + definition CSV
-        ├─ Summary CSV              │
-        └─ Optional VTP             ├─ Sectional load CSV
-               │                    └─ Sectional Cp CSV
-               ▼
-         Viewer / PNG
+   .. container:: workflow-step
+
+      **1. Choose a solver**
+
+      :ref:`FMF or Hypersonic <choosing-a-solver>`
+
+   .. container:: workflow-step
+
+      **2. Prepare the inputs**
+
+      :doc:`Case table and STL geometry <guides/preparing-cases>`
+
+   .. container:: workflow-step
+
+      **3. Select cases and run**
+
+      In the :doc:`GUI <guides/gui>` or the :doc:`CLI <guides/cli>`
+
+   .. container:: workflow-branches
+
+      .. container:: workflow-branch
+
+         .. container:: workflow-step workflow-run
+
+            **Ordinary run**
+
+            Forces and moments of each case
+
+         .. container:: workflow-outputs
+
+            .. container:: workflow-output
+
+               :doc:`Summary CSV <reference/summary-csv>`
+
+               Coefficients
+
+            .. container:: workflow-output
+
+               :doc:`VTP <reference/vtp>` (optional)
+
+               Surface data for the :doc:`Viewer <guides/gui-viewer>`
+
+      .. container:: workflow-branch
+
+         .. container:: workflow-step workflow-run
+
+            **Sectional run**
+
+            Also needs a :doc:`definition CSV
+            <reference/sectional-definitions>`
+
+         .. container:: workflow-outputs
+
+            .. container:: workflow-output
+
+               :doc:`Sectional load CSV <reference/sectional-loads-csv>`
+
+               Loads in each strip along an axis
+
+            .. container:: workflow-output
+
+               :doc:`Sectional Cp CSV <reference/sectional-cp-csv>`
+
+               Panel values on cutting planes
 
 .. _choosing-a-solver:
 
