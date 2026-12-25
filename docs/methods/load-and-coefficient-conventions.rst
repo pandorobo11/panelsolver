@@ -4,7 +4,7 @@ Load and coefficient conventions
 This page defines how both solvers represent local panel loads, add them up into
 forces and moments for the whole vehicle and each component, and turn these into
 dimensionless coefficients. See the :doc:`FMF solver
-page <fmf>` for the Sentman equations, the :doc:`Hypersonic solver page
+page <fmf>` for the Sentman equations, the :doc:`Hypersonic method page
 <hypersonic>` for pressure-model equations, and the :doc:`VTP reference
 <../reference/vtp>` for array shapes and data types.
 
@@ -74,7 +74,7 @@ Hypersonic traction acts strictly normal to the panel surface; Sentman traction
 also includes a tangential (shear) component. Integration uses the full 3D
 vector in both solvers. The scalar outputs ``cp``, ``normal_traction_coeff``,
 and ``tangential_traction_coeff`` describe local loads for visualization; their
-definitions are on the solver pages and in the :ref:`VTP reference
+definitions are on the method pages and in the :ref:`VTP reference
 <model-specific-cell-data>`.
 
 Ray shielding may set a panel's local traction, and therefore its
@@ -205,4 +205,4 @@ the resolved unit flow direction :math:`\hat{\boldsymbol V}_{\mathrm{STL}}`:
 reported in degrees from 0 through 180 (180° when the panel faces straight into
 the flow, 90° when parallel to the flow, and 0° when facing straight away from
 the flow). Its VTP cell-data array is defined in the :ref:`VTP reference
-<common-cell-data>`; model-specific use is explained on the solver pages.
+<common-cell-data>`; model-specific use is explained on the method pages.

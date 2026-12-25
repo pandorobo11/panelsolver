@@ -8,8 +8,8 @@ loads and Cp <sectional-loads-from-the-cli>` to create it, and the
 
 **How to read it:** filter by ``case_id``, ``section_id``, and ``scope``. For
 example, a row with ``scope=total``, ``bin_index=4``, ``bin_center_m=0.15``,
-and ``delta_CD=0.042`` gives the combined drag contribution of strip 4 across
-the selected parts. Check ``batch_status`` first, and check
+and ``delta_CD=0.042`` gives the combined drag contribution of the fifth strip
+(numbering starts at zero) across the selected parts. Check ``batch_status`` first, and check
 ``all_components_selected`` and ``covers_selected_geometry`` before expecting
 the strips to sum to the whole vehicle.
 

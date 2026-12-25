@@ -34,7 +34,7 @@ Solver; they apply to both the FMF and Hypersonic solvers.
        controls, not here.
 
 Blank or unset variables use the defaults. Any other value must be an integer
-of at least 1; invalid values raise an error when the setting is used. An
+of at least 1; invalid values cause an error when the setting is used. An
 explicit configuration argument, where available, takes precedence over the
 environment variable. The stable package-root Python API does not expose these
 tuning arguments.

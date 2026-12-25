@@ -23,10 +23,10 @@ its VTP file.
 **Case–section pair** — One case evaluated against one sectional definition
 during a sectional load or sectional Cp run.
 
-**Case signature** (``case_signature``) — A SHA-256 fingerprint stored in the
-Summary CSV and VTP that changes whenever geometry, physical inputs, model
-version, or shielding settings change. The GUI checks it with ``case_id`` to
-match a VTP file to the current case.
+**Case signature** (``case_signature``) — A fingerprint of a case, stored in the
+Summary CSV and VTP. It changes when the geometry or an input that affects the
+calculation changes. The GUI checks it together with ``case_id`` to tell whether
+a VTP file belongs to the current case.
 
 **Case table** — A CSV, XLSX, or XLSM file listing one case per row.
 
@@ -56,7 +56,8 @@ collide near the vehicle, modeled here with the Sentman equation. See
 **Moment reference point** — The point ``(ref_x_m, ref_y_m, ref_z_m)`` in the
 scaled STL frame about which moments are calculated.
 
-**Panel** — One triangle of an STL mesh.
+**Panel** — One triangle of an STL mesh. Panel Solver calculates the load on
+each panel separately and then adds them up.
 
 **Plane** (cutting plane) — A flat slice perpendicular to the section axis in
 Sectional Cp, where Panel Solver records each crossed panel's ``cp`` or
