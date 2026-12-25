@@ -15,7 +15,7 @@ is `Aref_m2=1`, except for the sphere-cone examples, which use the fixed maximum
 circular cross-section area, `pi * (0.5 m)^2`.
 Components use the same global references, so component rows add to the total
 for all eight coefficients. When adapting an example, choose your own
-[reference quantities](../docs/guides/preparing-cases.rst).
+[reference quantities](../docs/guides/preparing-cases.rst#choose-reference-quantities).
 The five meshes in `geometry/` and the case tables are project material
 distributed under Apache-2.0.
 
