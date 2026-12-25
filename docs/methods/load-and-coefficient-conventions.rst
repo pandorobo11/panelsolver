@@ -113,7 +113,7 @@ Stability-axis force coefficients
 ---------------------------------
 
 **Stability axes** are the body axes turned about the body Y axis until the X
-axis points straight against the flow's projection onto the XZ plane. The size
+axis points straight against the flow's projection onto the XZ plane. The angle
 of this turn is the stability angle :math:`\alpha_{\mathrm{stab}}`, defined in
 :ref:`Coordinate and attitude conventions
 <stability-angle-and-numerical-boundaries>`. Drag and lift are the
