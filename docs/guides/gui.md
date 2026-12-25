@@ -142,7 +142,7 @@ cases.
 
 - **Help > Documentation** opens this documentation in your web browser. It is
   installed with Panel Solver and works offline.
-- **Help > About** shows the installed version, the active domain, and the
-  license. Include the version and domain when you report a problem.
+- **Help > About** shows the installed version, the active solver, and the
+  license. Include the version and solver when you report a problem.
 
 See [Troubleshooting](troubleshooting.md) for common problems.

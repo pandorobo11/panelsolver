@@ -6,6 +6,10 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- The CLI help, CLI run summary, and GUI **Help > About** now say "solver"
+  instead of "domain" for the choice between FMF and Hypersonic. The `fmf` and
+  `hypersonic` command names are unchanged.
+
 - Fix Shift+click selecting the wrong cases in the GUI case table. After a click
   in any other column, Shift+click in the pinned **Case ID** column extended the
   selection from the top visible row instead of the clicked row, so extra cases
