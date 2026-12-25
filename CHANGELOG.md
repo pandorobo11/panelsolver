@@ -6,6 +6,11 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- Fix Shift+click selecting the wrong cases in the GUI case table. After a click
+  in any other column, Shift+click in the pinned **Case ID** column extended the
+  selection from the top visible row instead of the clicked row, so extra cases
+  could run. A range now starts at the same row in both parts of the table.
+
 - Fix the GUI case table not taking keyboard focus. Previously (v0.1.0 and
   v0.2.0rc1), a side effect of the pinned **Case ID** column kept clicks from
   focusing the table, so arrow keys did nothing and Tab skipped it. Clicking

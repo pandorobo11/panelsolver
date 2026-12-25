@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtCore, QtTest, QtWidgets
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
 from panelsolver.app.gui_components import FlowLayout
 from panelsolver.app.gui_theme import ThemeMode, render_application_qss, resolve_theme
@@ -267,6 +267,59 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Tab)
         self.assertFalse(table.hasFocus())
         self.assertEqual([], panel.selected_case_rows())
+
+    def test_shift_click_range_is_the_same_across_pinned_and_scrolling_parts(self):
+        rows = tuple(
+            {"case_id": f"case_{n}", "stl_path": "model.stl"} for n in range(80)
+        )
+        panel = self.make_panel(rows)[0]
+        panel.load_input_file("/tmp/range.csv")
+        panel.resize(620, 500)
+        panel.show()
+        panel.activateWindow()
+        self.app.processEvents()
+        table = panel.case_table
+        left = QtCore.Qt.MouseButton.LeftButton
+        shift = QtCore.Qt.KeyboardModifier.ShiftModifier
+        parts = {"pinned": (table.frozen, 0), "scrolling": (table, 1)}
+
+        def click(part, row, modifier=QtCore.Qt.KeyboardModifier.NoModifier):
+            view, column = parts[part]
+            position = view.visualRect(table.model().index(row, column)).center()
+            QtTest.QTest.mousePress(view.viewport(), left, modifier, position)
+            # A hand rarely keeps the pointer perfectly still during a click.
+            moved = QtCore.QPointF(position + QtCore.QPoint(1, 1))
+            self.app.sendEvent(
+                view.viewport(),
+                QtGui.QMouseEvent(
+                    QtCore.QEvent.Type.MouseMove,
+                    moved,
+                    view.viewport().mapToGlobal(moved),
+                    QtCore.Qt.MouseButton.NoButton,
+                    left,
+                    modifier,
+                ),
+            )
+            QtTest.QTest.mouseRelease(view.viewport(), left, modifier, position)
+
+        def selected():
+            return sorted(i.row() for i in table.selectionModel().selectedRows())
+
+        # Qt remembers the modifiers of the last event, also for later tests.
+        self.addCleanup(QtTest.QTest.keyClick, table, QtCore.Qt.Key.Key_Escape)
+        for scrolled in (0, 30):
+            table.verticalScrollBar().setValue(scrolled)
+            top = table.rowAt(0)
+            for first in parts:
+                for second in parts:
+                    with self.subTest(scrolled=scrolled, first=first, second=second):
+                        click(second, top + 1)
+                        click(first, top + 3)
+                        click(second, top + 6, shift)
+                        self.assertEqual(list(range(top + 3, top + 7)), selected())
+                        QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Down)
+                        click(first, top + 5, shift)
+                        self.assertEqual(list(range(top + 5, top + 8)), selected())
 
     def test_frozen_cells_align_in_both_themes_after_resize_and_scroll(self):
         previous = self.app.styleSheet()
