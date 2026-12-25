@@ -26,14 +26,12 @@ An STL file cannot be found
 - **Fix:** Check each path relative to the case table's folder. For multi-part
   cases, put semicolons only between complete paths.
 
-``extra input columns collide with result columns``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``These names are reserved for Summary CSV results.``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **Cause:** Your case table contains a custom column with the same name as a
   Summary CSV output column (such as ``CD``, ``CL``, ``scope``, or
-  ``vtp_path``). Ordinary CLI and GUI runs stop before calculating anything and
-  list the colliding names. (You can still open the table in the GUI, and
-  sectional runs still accept it.)
+  ``vtp_path``). The message lists the names. Nothing has been calculated yet.
 - **Fix:** Rename the custom column in your case table—for example, change
   ``CD`` to ``measured_CD``—and reload the file.
 

@@ -233,8 +233,7 @@ Safe output names, failures, and cancellation
   Summary CSV or VTP). Always pick a dedicated sectional output path.
 - **Validation and ordering:** the entire case table and definition file are
   validated before any case runs. An unknown case ID or section ID stops the
-  command immediately. (Extra input columns in the case table are still
-  accepted by sectional runs.) Saved rows follow case-table order and then
+  command immediately. Saved rows follow case-table order and then
   definition-file order, even though execution order can differ.
 - **Cancellation:** with one worker, cancellation is checked between
   definitions; with several workers, cancellation is checked between cases.

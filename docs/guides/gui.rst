@@ -39,10 +39,7 @@ Run cases
 #. **Start the run.** Choose **Run All Cases** or **Run Selected Cases**, then
    choose where to save the Summary CSV. The suggested file is ``<input
    folder>/outputs/<input name>_result.csv``. You can also use **Run > Run
-   Cases** (Ctrl+R; ⌘R on macOS). If the table has an extra column named like a
-   Summary CSV result column (such as ``CD``), the table still opens, but an
-   ordinary run stops before calculating anything and names the columns to
-   rename.
+   Cases** (Ctrl+R; ⌘R on macOS).
 #. **Follow progress.** The progress bar shows the run state. Open
    **Diagnostics** for warnings and errors.
 

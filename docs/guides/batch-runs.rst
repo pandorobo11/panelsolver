@@ -82,8 +82,8 @@ written).
   Summary CSV in completion order.
 - The first checkpoint replaces any older file at that destination. Later
   checkpoints append rows to the end of the file.
-- When all cases finish, any unsaved cases are flushed and the file is
-  rewritten once more in case-table order.
+- When all cases finish, the complete file is written once more in case-table
+  order.
 - Cancelling or a failed case does **not** trigger an extra checkpoint save. If
   no checkpoint succeeded before the stop, no new Summary CSV is written.
 
@@ -137,10 +137,9 @@ calculated results themselves are not lost:
   older VTP with the same name may still exist; the GUI does not load it
   automatically.
 - **Checkpoint write failure:** Panel Solver logs the error and keeps
-  calculating. If a failed append cannot be rolled back cleanly, further
-  checkpoint appends are disabled for that run and **Diagnostics** warns that
-  the end of the file may be incomplete; the final Summary CSV write is still
-  attempted.
+  calculating. It still tries to write the final Summary CSV. If the failed
+  write may have left an incomplete last line, **Diagnostics** warns you and no
+  further checkpoints are written in that run.
 - **Final Summary CSV write failure:** In the GUI, **Retry** in the error
   dialog or **Retry Save...** beside **Cancel** saves the complete results
   without recalculating or rewriting VTPs. It stays available until you close
@@ -153,8 +152,8 @@ File safety and interruptions
 - The first checkpoint, the final Summary CSV, and each VTP file are written to
   a temporary file first and then moved into place, so a failed write leaves
   any previous file unchanged.
-- On macOS and Linux, newly written files take the permissions given by your
-  umask (replacing a file does not preserve its old permissions).
+- On macOS and Linux, a replaced file gets your default file permissions
+  (umask), not the permissions of the old file.
 - Later checkpoints append directly to the end of the Summary CSV. If a power
   loss or process kill interrupts a checkpoint write, check the last saved case
   before using the file.
