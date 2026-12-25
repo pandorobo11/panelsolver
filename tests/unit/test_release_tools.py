@@ -204,7 +204,14 @@ class ReleaseToolTests(unittest.TestCase):
             "THIRD_PARTY_NOTICES.md": (
                 repository / "THIRD_PARTY_NOTICES.md"
             ).read_bytes(),
-            **{path: b"documentation screenshot\n" for path in _DOCS_SCREENSHOTS},
+            **{
+                path: (
+                    Path(__file__).resolve().parents[2]
+                    / "docs/assets/screenshots"
+                    / Path(path).name
+                ).read_bytes()
+                for path in _DOCS_SCREENSHOTS
+            },
         }
         docs.update(self.theme_asset_payloads())
         docs.update(
@@ -480,6 +487,13 @@ class ReleaseToolTests(unittest.TestCase):
 
     def test_unknown_css_javascript_and_font_assets_fail(self) -> None:
         for unknown in (
+            "extra.js",
+            "_downloads/abc/unlicensed.zip",
+            "_images/extra.js",
+            "_images/logo.png",
+            "ja/_static/theme.js",
+            "ja/index.html",
+            "THIRD_PARTY_LICENSES/unknown.txt",
             "_static/css/unlicensed-theme.css",
             "_static/js/unlicensed-theme.js",
             "_static/css/fonts/unlicensed-theme.woff2",
@@ -498,6 +512,15 @@ class ReleaseToolTests(unittest.TestCase):
                     members,
                     payloads.__getitem__,
                 )
+
+    def test_substituted_project_image_is_rejected(self) -> None:
+        members, payloads = self.audited_docs_payloads()
+        image = "_images/gui-overview.png"
+        payloads[image] = b"unapproved replacement"
+        with self.assertRaisesRegex(RuntimeError, image):
+            verify_offline_documentation_licenses(
+                members | {image}, payloads.__getitem__
+            )
 
     def test_missing_empty_license_and_missing_notice_marker_fail(self) -> None:
         license_name = min(_DOCS_REQUIRED_LICENSES)

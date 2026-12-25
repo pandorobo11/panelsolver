@@ -47,11 +47,55 @@ def validate_documentation_page(value: object) -> str:
     return text
 
 
+def _check_destination(site: Path) -> None:
+    if site.is_symlink() or site.is_junction():
+        raise RuntimeError(f"Refusing to replace linked documentation site: {site}")
+    if not site.exists():
+        return
+    if not site.is_dir():
+        raise RuntimeError(f"Refusing to replace non-directory: {site}")
+    for entry in site.iterdir():
+        if entry.name.startswith(".") and not (
+            entry.name == ".DS_Store" and entry.is_file()
+        ):
+            raise RuntimeError(f"Refusing to delete hidden entry: {entry}")
+        if entry.is_dir() and not entry.is_symlink() and not entry.is_junction():
+            _check_destination(entry)
+
+
+def _publish_site(staged: Path, site: Path) -> None:
+    _check_destination(site)
+    if not site.exists():
+        staged.rename(site)
+        return
+    # Keep the backup outside the staging directory so it survives even
+    # if the filesystem prevents both the install and the rollback.
+    backup = staged.parent.with_suffix(".backup")
+    site.rename(backup)
+    try:
+        staged.rename(site)
+    except OSError:
+        backup.rename(site)
+        raise
+    shutil.rmtree(backup)
+
+
+def _sphinx_environment() -> dict[str, str]:
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("READTHEDOCS", "SPHINX", "LC_"))
+        and key not in {"LANG", "LANGUAGE", "DOCUTILSCONFIG", "PYTHONWARNINGS"}
+    }
+    return {**env, "SOURCE_DATE_EPOCH": "0", "PYTHONUTF8": "1"}
+
+
 def build_documentation_site(project_root: Path, site_dir: Path) -> None:
     """Build the strict offline site without leaving a partial destination."""
     _verify_audited_build_dependencies()
     project_root = Path(project_root).resolve()
-    site_dir = Path(site_dir).resolve()
+    site_dir = Path(site_dir).absolute()
+    _check_destination(site_dir)
     site_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix="panelsolver-sphinx-",
@@ -74,7 +118,7 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
             ],
             cwd=temporary,
             check=False,
-            env={**os.environ, "SOURCE_DATE_EPOCH": "0", "PYTHONUTF8": "1"},
+            env=_sphinx_environment(),
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             encoding="utf-8",
@@ -83,22 +127,32 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
         if result.returncode or not (staged_site / "index.html").is_file():
             raise RuntimeError(f"Sphinx documentation build failed:\n{result.stdout}")
         # The search runtime embeds both stemmers in language_data.js.
-        for name in (
+        excluded = {
             ".buildinfo",
             "objects.inv",
             "_static/webpack-macros.html",
             "_static/file.png",
             "_static/base-stemmer.js",
             "_static/english-stemmer.js",
-        ):
-            (staged_site / name).unlink(missing_ok=True)
+        }
         # Remove development maps and their trailing directives together.
         for source_map in (staged_site / "_static").rglob("*.map"):
             asset = source_map.with_suffix("")
             data = asset.read_bytes()
             marker = b"//#" if asset.suffix == ".js" else b"/*#"
             asset.write_bytes(data.split(marker + b" sourceMappingURL=")[0])
-            source_map.unlink()
+            excluded.add(source_map.relative_to(staged_site).as_posix())
+        for name in excluded:
+            (staged_site / name).unlink(missing_ok=True)
+        removed = {Path(name).name.encode() for name in excluded}
+        for path in staged_site.rglob("*"):
+            if path.suffix in {".html", ".css", ".js"}:
+                data = path.read_bytes()
+                for filename in removed:
+                    if filename in data:
+                        raise RuntimeError(
+                            f"{path} references excluded file {filename.decode()}"
+                        )
         # Sphinx writes templates and the Pygments stylesheet in native text
         # mode. Keep their audited bytes identical on Windows and Unix.
         for name in (
@@ -115,9 +169,7 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
             project_root / "THIRD_PARTY_LICENSES",
             staged_site / "THIRD_PARTY_LICENSES",
         )
-        if site_dir.exists():
-            shutil.rmtree(site_dir)
-        staged_site.rename(site_dir)
+        _publish_site(staged_site, site_dir)
 
 
 def _verify_audited_build_dependencies() -> None:

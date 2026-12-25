@@ -41,6 +41,17 @@ _DOCS_SCREENSHOTS = frozenset(
         "_images/gui-result.png",
     }
 )
+_DOCS_IMAGES = {
+    **{name: f"screenshots/{PurePosixPath(name).name}" for name in _DOCS_SCREENSHOTS},
+    **{
+        f"_images/{name}": f"plots/{name}"
+        for name in (
+            "hypersonic-leeward-cp-vs-angle.svg",
+            "hypersonic-windward-cp-vs-angle.svg",
+            "sentman-local-traction-vs-angle.svg",
+        )
+    },
+}
 _DOCS_THEME_ASSET_LICENSES = {
     "_static/basic.css": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/doctools.js": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
@@ -296,14 +307,33 @@ def verify_offline_documentation_licenses(
     member_names: set[str],
     read_member: Callable[[str], bytes],
 ) -> None:
-    """Require a complete license mapping for every bundled theme asset."""
-    theme_prefixes = ("_static/", "css/", "img/", "js/", "webfonts/")
-    actual_assets = {
-        name for name in member_names if name.startswith(theme_prefixes)
-    } - {"_static/panelsolver-docs.css"}
+    """Accept only generated pages, known project files and audited assets."""
+    docs = Path(__file__).resolve().parents[1] / "docs"
     expected_assets = set(_DOCS_THEME_ASSET_LICENSES)
-    missing_assets = expected_assets - actual_assets
-    unknown_assets = actual_assets - expected_assets
+    allowed = {
+        *expected_assets,
+        "search.html",
+        *(
+            path.relative_to(docs).with_suffix(".html").as_posix()
+            for path in docs.rglob("*.md")
+        ),
+        "_static/panelsolver-docs.css",
+        "searchindex.js",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "THIRD_PARTY_LICENSES/FLUENT-UI-REACT-THEME-9.2.1-MIT.txt",
+        *(f"{_DOCS_LICENSE_DIRECTORY}/{name}" for name in _DOCS_REQUIRED_LICENSES),
+    }
+    assets = docs / "assets"
+    unknown_assets = set()
+    for name in member_names - allowed:
+        if (
+            name in _DOCS_IMAGES
+            and read_member(name) == (assets / _DOCS_IMAGES[name]).read_bytes()
+        ):
+            continue
+        unknown_assets.add(name)
+    missing_assets = expected_assets - member_names
     if missing_assets:
         raise RuntimeError(
             "offline documentation is missing audited theme assets: "

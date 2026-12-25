@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 import re
 import shutil
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -129,7 +131,23 @@ class DocumentationSiteTests(unittest.TestCase):
 
     def test_repeated_build_is_byte_identical(self) -> None:
         second = Path(self.temporary.name) / "second"
-        build_documentation_site(ROOT, second)
+        second.mkdir()
+        (second / ".DS_Store").touch()
+        (second / "404.html").touch()
+        inherited = {
+            "READTHEDOCS": "True",
+            "READTHEDOCS_VERSION": "latest",
+            "SPHINXOPTS": "-D language=ja",
+            "LANGUAGE": "ja",
+            "LC_MESSAGES": "ja_JP",
+            "DOCUTILSCONFIG": "missing.cfg",
+        }
+        with (
+            patch.dict(os.environ, inherited),
+            patch("subprocess.run", wraps=subprocess.run) as run,
+        ):
+            build_documentation_site(ROOT, second)
+        self.assertFalse(inherited.keys() & run.call_args.kwargs["env"].keys())
 
         def contents(site):
             return {
@@ -144,6 +162,61 @@ class DocumentationSiteTests(unittest.TestCase):
         for path, data in first_files.items():
             self.assertTrue(data == second_files[path], str(path))
 
+    def test_unsafe_destinations_are_rejected_before_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            regular = root / "file"
+            regular.touch()
+            hidden = root / "hidden"
+            (hidden / "sub/.git").mkdir(parents=True)
+            for site in (regular, hidden):
+                with self.subTest(site=site), patch("subprocess.run") as run:
+                    with self.assertRaisesRegex(RuntimeError, "Refusing"):
+                        build_documentation_site(ROOT, site)
+                    run.assert_not_called()
+            self.assertTrue(regular.is_file())
+            self.assertTrue((hidden / "sub/.git").is_dir())
+
+    def test_linked_destination_is_never_replaced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target"
+            target.mkdir()
+            (target / "keep").touch()
+            site = root / "site"
+            if os.name == "nt":
+                subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(site), str(target)], check=True
+                )
+            else:
+                site.symlink_to(target, target_is_directory=True)
+            with (
+                patch("subprocess.run") as run,
+                self.assertRaisesRegex(RuntimeError, "Refusing"),
+            ):
+                build_documentation_site(ROOT, site)
+            run.assert_not_called()
+            self.assertTrue((target / "keep").exists())
+
+    def test_failed_publish_restores_old_site(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "manual"
+            destination.mkdir()
+            (destination / "old").touch()
+            rename = Path.rename
+
+            def fail_install(source, target):
+                if target == destination and (source / "index.html").exists():
+                    raise OSError("publish failed")
+                return rename(source, target)
+
+            with (
+                patch.object(Path, "rename", fail_install),
+                self.assertRaisesRegex(OSError, "publish failed"),
+            ):
+                build_documentation_site(ROOT, destination)
+            self.assertEqual(list(destination.iterdir()), [destination / "old"])
+
     def test_sphinx_warnings_and_invalid_math_leave_destination_intact(self) -> None:
         with tempfile.TemporaryDirectory(prefix="docs source ü ") as temporary:
             root = Path(temporary)
@@ -152,14 +225,21 @@ class DocumentationSiteTests(unittest.TestCase):
             shutil.copytree(ROOT / "docs/_templates", root / "docs/_templates")
             for path in ("docs/conf.py", "src/panelsolver_docs_math.py"):
                 shutil.copyfile(ROOT / path, root / path)
-            for folder in ("stylesheets",):
-                path = Path("docs/assets") / folder
-                shutil.copytree(ROOT / path, root / path)
+            path = Path("docs/assets/stylesheets")
+            shutil.copytree(ROOT / path, root / path)
+            for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            (root / "THIRD_PARTY_LICENSES").mkdir()
             site = root / "site"
             site.mkdir()
             (site / "old").touch()
             for content, message in (
                 ("[broken](missing.md)", "missing"),
+                ("```math\nx\n\nLost paragraph", r"index\.md:3: Unclosed math fence"),
+                (
+                    '<script src="_static/english-stemmer.js"></script>',
+                    "english-stemmer.js",
+                ),
                 (r"$\unknowncommand{x}$", "Invalid LaTeX"),
             ):
                 (root / "docs/index.md").write_text(
