@@ -93,7 +93,7 @@ class PanelSolverCliTests(unittest.TestCase):
                     with self.assertRaises(SystemExit) as caught:
                         panel_solver_main(arguments)
                 self.assertEqual(2, caught.exception.code)
-                self.assertIn("flow domain is required", stderr.getvalue())
+                self.assertIn("a solver is required", stderr.getvalue())
 
     def test_default_checkpoint_and_explicit_empty_case_selection(self) -> None:
         for builder in (build_fmf_parser, build_hypersonic_parser):
