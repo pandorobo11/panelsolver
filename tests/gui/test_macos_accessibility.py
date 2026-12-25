@@ -5,13 +5,11 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import textwrap
 import unittest
 
-# QTBUG-149612 / Qt change 765434: resolving a selected cell after creating
-# native row placeholders can delete the parent table interface. A regular
-# QAccessible-only or offscreen test never enters the faulty Cocoa code.
-_NATIVE_TABLE_PROBE = r"""
+# A regular QAccessible-only or offscreen test never enters the Cocoa code that
+# these probes exercise.
+_NATIVE_SETUP = r"""
 import ctypes
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -43,8 +41,11 @@ def items(array):
         send(array, "objectAtIndex:", arguments=(i,), types=(ctypes.c_ulong,))
         for i in range(count)
     ]
+"""
 
-
+# QTBUG-149612: resolving a selected cell after creating native row placeholders
+# could delete the parent table interface (fixed in Qt 6.12.1).
+_SELECTED_CELL_PROBE = r"""
 for factory in (QtWidgets.QTableWidget, FrozenCaseTable):
     table = factory()
     table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
@@ -90,17 +91,68 @@ for factory in (QtWidgets.QTableWidget, FrozenCaseTable):
 print("Cocoa selected cells and parent table IDs survived all model/selection cycles")
 """
 
+# QTBUG-134784: reading a native cell's text and then destroying the table
+# released a freed element when the autorelease pool drained (fixed in Qt 6.9.1).
+_CELL_LIFETIME_PROBE = r"""
+import shiboken6
+
+pool_class = objc.objc_getClass(b"NSAutoreleasePool")
+for factory in (QtWidgets.QTableWidget, FrozenCaseTable):
+    for _cycle in range(3):
+        pool = send(send(pool_class, "alloc"), "init")
+        table = factory()
+        table.setColumnCount(3)
+        table.setRowCount(3)
+        for row in range(3):
+            for column in range(3):
+                table.setItem(row, column, QtWidgets.QTableWidgetItem(
+                    f"case-{row}-value-{column}"
+                ))
+        if isinstance(table, FrozenCaseTable):
+            table.refresh_frozen()
+        table.show()
+        application.processEvents()
+        element_class = objc.objc_getClass(b"QMacAccessibilityElement")
+        assert element_class, "Qt Cocoa accessibility class was not loaded"
+        views = (table, table.frozen) if isinstance(table, FrozenCaseTable) else (table,)
+        for view in views:
+            interface = QtGui.QAccessible.queryAccessibleInterface(view)
+            native = send(element_class, "elementWithId:",
+                          arguments=(QtGui.QAccessible.uniqueId(interface),),
+                          types=(ctypes.c_uint,))
+            rows = items(send(native, "accessibilityRows"))
+            assert len(rows) == 3
+            for row, native_row in enumerate(rows):
+                cells = items(send(native_row, "accessibilityChildren"))
+                assert cells
+                for column, cell in enumerate(cells):
+                    # Reading the text makes Qt create and cache the real cell.
+                    title = send(cell, "accessibilityTitle")
+                    text = send(title, "UTF8String", ctypes.c_char_p)
+                    assert text == f"case-{row}-value-{column}".encode(), text
+        shiboken6.delete(table)
+        application.processEvents()
+        send(pool, "drain", result=None)
+print("Cocoa cells survived table destruction")
+"""
+
 
 @unittest.skipUnless(sys.platform == "darwin", "requires the macOS Cocoa bridge")
 class MacAccessibilityTests(unittest.TestCase):
     def test_native_selected_cells_preserve_table_interfaces(self) -> None:
+        self._run_probe(_SELECTED_CELL_PROBE)
+
+    def test_native_cells_survive_table_destruction(self) -> None:
+        self._run_probe(_CELL_LIFETIME_PROBE)
+
+    def _run_probe(self, probe: str) -> None:
         environment = dict(os.environ)
         # Other GUI tests use offscreen stubs in the parent process. This
         # subprocess must exercise real Cocoa, without changing their setup.
         environment["QT_QPA_PLATFORM"] = "cocoa"
         environment.pop("PYVISTA_OFF_SCREEN", None)
         result = subprocess.run(
-            [sys.executable, "-c", textwrap.dedent(_NATIVE_TABLE_PROBE)],
+            [sys.executable, "-c", _NATIVE_SETUP + probe],
             env=environment,
             capture_output=True,
             text=True,

@@ -27,9 +27,6 @@ Behavior that is not documented can change without notice. This includes how
 invalid input happens to be handled, the exact text of error messages and
 tracebacks, and Python internals such as object identity, pickling, and caches.
 
-Known limitations include the
-[macOS table-accessibility crash](../guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
-
 ## Updating from earlier versions
 
 - Use the `panelsolver` package and commands instead of the names of the older
