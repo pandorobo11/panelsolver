@@ -643,6 +643,7 @@ def gui_spec(
         model_id="sentman",
         window_title="Panel Solver — FMF",
         domain_name="FMF",
+        csv_projection_policy=CSV_PROJECTION_POLICY,
         case_columns=CSV_PROJECTION_POLICY.input_columns,
         case_column_presentations=_CASE_COLUMN_PRESENTATIONS,
         preferred_scalars=_PREFERRED_SCALARS,

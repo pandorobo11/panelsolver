@@ -191,6 +191,9 @@ def _run_parsed_cli(policy: ProductCliPolicy, args: argparse.Namespace) -> int:
         run_frame = selected
     else:
         run_frame = frame.reset_index(drop=True)
+    policy.runtime_policy.csv_projection_policy.validate_input_columns(
+        run_frame.columns
+    )
     rows = tuple(run_frame.to_dict(orient="records"))
 
     raw_output = (

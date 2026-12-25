@@ -6,6 +6,9 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- Before a run that writes a Summary CSV, the CLI and GUI now tell you which
+  extra columns to rename if they use result names such as `CD` or `scope`.
+
 - A blank or comma-only `--cases` now stops with an error. Omit `--cases` to run all cases.
 
 - The CLI help, CLI run summary, and GUI **Help > About** now say "solver"
