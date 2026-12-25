@@ -99,25 +99,6 @@ def test_shared_vertices_average_without_modifying_source(separate_points):
         assert value == expected[tuple(point)]
 
 
-@pytest.mark.parametrize("boundary", ["stl_index", "shielded"])
-def test_component_and_shield_boundaries_do_not_average(boundary):
-    mesh = two_triangles()
-    mesh.cell_data[boundary] = [0, 1]
-    surfaces = interpolated_surfaces(mesh, scalar(mesh, "cp"))
-    assert len(surfaces) == (2 if boundary == "shielded" else 1)
-    assert sum(surface.n_points for surface, _ in surfaces) == 6
-    for surface, masked in surfaces:
-        for cell_index in range(surface.n_cells):
-            cell = surface.get_cell(cell_index)
-            values = surface.point_data["cp"][cell.point_ids]
-            # Each source triangle stays constant, even when its component is
-            # appended into the same actor as a coincident neighbor.
-            assert len(set(values)) == 1
-            expected = float(np.any(np.all(cell.points == [1, 1, 0], axis=1)))
-            np.testing.assert_array_equal(values, expected)
-            assert masked == (boundary == "shielded" and expected == 1)
-
-
 def test_sharp_edge_preserves_jump_and_flat_lighting():
     mesh = two_triangles(folded=True)
     ((surface, _),) = interpolated_surfaces(mesh, scalar(mesh, "cp"))

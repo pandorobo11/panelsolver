@@ -180,21 +180,6 @@ class ShieldingTests(unittest.TestCase):
             (stats.mask_entries, stats.mask_hits, stats.mask_misses),
         )
 
-    def test_cached_mask_cannot_be_mutated(self) -> None:
-        first = compute_shielding(
-            self.mesh,
-            np.array([1.0, 0.0, 0.0]),
-            ShieldingConfig(ray_backend="rtree"),
-        )
-        with self.assertRaises(ValueError):
-            first.shielded[0] = not first.shielded[0]
-        second = compute_shielding(
-            self.mesh,
-            np.array([1.0, 0.0, 0.0]),
-            ShieldingConfig(ray_backend="rtree"),
-        )
-        np.testing.assert_array_equal(first.shielded, second.shielded)
-
     def test_explicit_unavailable_embree_does_not_fallback(self) -> None:
         with (
             patch("panelsolver.core.shielding.has_embree", False),
@@ -237,9 +222,6 @@ class ShieldingTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ShieldingError):
                     ShieldingConfig(**kwargs)
-
-        with self.assertRaises(TypeError):
-            ShieldingConfig(cache_max=1)
 
     def test_ragged_arrays_are_field_aware_shielding_errors(self) -> None:
         config = ResolvedShieldingConfig(

@@ -9,6 +9,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6 import QtCore, QtWidgets
+from shiboken6 import delete
 
 from panelsolver.app.main_window import MainWindow
 from panelsolver.app.viewer_data import ArtifactViewState, ArtifactViewStatus
@@ -134,6 +135,7 @@ class MainWindowMenuTests(unittest.TestCase):
             documentation_site=site or _Site(),
             example_library=library,
         )
+        self.addCleanup(delete, window)
         return window, cases
 
     def test_file_actions_reach_input_picker_viewer_and_close(self) -> None:

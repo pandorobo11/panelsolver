@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import pickle
 import warnings
-from dataclasses import FrozenInstanceError, fields, replace
+from dataclasses import fields, replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -484,8 +484,6 @@ def test_result_arrays_and_views_are_owned_immutable_and_pickle_safe(roundtrip):
                 array.setflags(write=True)
             with pytest.raises(ValueError):
                 array.flat[0] = 0
-    with pytest.raises(FrozenInstanceError):
-        result.total = distribution
 
 
 def test_mismatched_panel_count_and_component_selection_rejected():

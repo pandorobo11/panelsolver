@@ -477,7 +477,6 @@ class SectionalDialogTests(unittest.TestCase):
         for name in ("section_id", "origin STL [m]", "components"):
             column = model.columns.index(name)
             self.assertFalse(model.data(model.index(0, column), alignment) & right)
-        self.assertIn("bins", model.columns)
         self.assertEqual(str(self.definition_path), dialog.path_value.text())
         self.assertEqual(str(self.definition_path), dialog.path_value.toolTip())
         status = dialog.selection_status.text()

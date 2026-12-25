@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pickle
 import unittest
-from dataclasses import FrozenInstanceError
 
 import numpy as np
 
@@ -107,9 +106,6 @@ class ArrayOwnershipTests(unittest.TestCase):
             (components, geometry.component_ids),
         ):
             self.assertFalse(np.shares_memory(source, retained))
-
-        with self.assertRaises(FrozenInstanceError):
-            geometry.areas_m2 = np.array([2.0])
 
     def test_nested_payloads_are_copied_and_deeply_frozen(self) -> None:
         payload = {

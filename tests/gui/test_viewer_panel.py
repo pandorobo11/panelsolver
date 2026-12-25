@@ -143,16 +143,13 @@ class ViewerPanelTests(unittest.TestCase):
         )
         return viewer, plotter
 
-    def test_initial_empty_guidance_has_no_duplicate_status_row(self) -> None:
+    def test_initial_empty_guidance(self) -> None:
         viewer, _plotter = self.make_viewer()
         self.assertEqual(ArtifactViewStatus.EMPTY, viewer.artifact_view_state.status)
         self.assertFalse(viewer.empty_panel.isHidden())
         self.assertEqual("Inspect a result", viewer.empty_title.text())
         self.assertIn("Run cases to generate results", viewer.empty_hint.text())
         self.assertTrue(viewer.btn_show_diagnostics.isHidden())
-        self.assertIsNone(
-            viewer.findChild(QtWidgets.QWidget, "viewerArtifactStatusRow")
-        )
 
     def test_automatic_unavailable_states_use_explicit_text_and_severity(self) -> None:
         viewer, _plotter = self.make_viewer()

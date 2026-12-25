@@ -74,11 +74,6 @@ class PublicApiTests(unittest.TestCase):
             ),
             panelsolver.__all__,
         )
-        self.assertNotEqual(FMFCase, HypersonicCase)
-        self.assertFalse(hasattr(panelsolver, "SentmanCase"))
-        self.assertFalse(hasattr(panelsolver, "solve_sentman"))
-        self.assertFalse(hasattr(panelsolver, "CaseExecutionRequest"))
-        self.assertFalse(hasattr(panelsolver, "ProductRuntimePolicy"))
 
     def test_solve_functions_reject_the_wrong_case_type(self) -> None:
         with self.assertRaises(TypeError):

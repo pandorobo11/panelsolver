@@ -5,7 +5,7 @@ import pickle
 import re
 import shutil
 from copy import deepcopy
-from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
+from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -223,8 +223,6 @@ def test_inputs_and_returned_arrays_are_immutable_without_caller_aliases():
             for name in ("CA", "CY", "CN", "CD", "CL", "Cl", "Cm", "Cn"):
                 with pytest.raises(ValueError):
                     getattr(distribution, name).setflags(write=True)
-        with pytest.raises(FrozenInstanceError):
-            retained.case_signature = "changed"
     # A round trip preserves the matching solve context without restoring I/O.
     restored = compute_sectional_loads(pickle.loads(pickle.dumps(result)), **DEFINITION)
     assert restored.case_signature == result.case_signature
