@@ -18,7 +18,6 @@ class ReleaseWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         # BaseLoader leaves GitHub's YAML `on` key and expression strings intact.
-        # PyYAML is already supplied by the locked documentation toolchain.
         cls.workflow = yaml.load(WORKFLOW.read_text(encoding="utf-8"), yaml.BaseLoader)
         cls.jobs = cls.workflow["jobs"]
 

@@ -30,8 +30,8 @@ Relevant existing decisions are [ADR 0002](0002-panel-load-vector-contract.md),
 [ADR 0018](0018-uniform-face-normal-generation.md). In particular, ADR 0017's
 stability angle supersedes the old tangent-angle wording in ADR 0002.
 
-The current [load conventions](../../docs/methods/load-and-coefficient-conventions.md)
-and [frame conventions](../../docs/methods/coordinate-and-attitude-conventions.md)
+The current [load conventions](../../docs/methods/load-and-coefficient-conventions.rst)
+and [frame conventions](../../docs/methods/coordinate-and-attitude-conventions.rst)
 remain authoritative for signs and reference normalization.
 
 ## Authoritative loads and geometry

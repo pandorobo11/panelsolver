@@ -155,10 +155,10 @@ class ReleaseToolTests(unittest.TestCase):
             path.write_text(f"{relative}\n", encoding="utf-8")
         documentation = {
             "docs": (
-                "index.md",
-                "methods/fmf.md",
-                "methods/hypersonic.md",
-                "running/python-api.md",
+                "index.rst",
+                "methods/fmf.rst",
+                "methods/hypersonic.rst",
+                "reference/python-api.rst",
             ),
             "devdocs": (
                 "README.md",
@@ -572,11 +572,11 @@ class ReleaseToolTests(unittest.TestCase):
             incomplete = self.write_sdist(
                 repository,
                 complete=True,
-                omitted_documentation="docs/running/python-api.md",
+                omitted_documentation="docs/reference/python-api.rst",
             )
             with self.assertRaisesRegex(
                 RuntimeError,
-                "docs/running/python-api.md",
+                "docs/reference/python-api.rst",
             ):
                 verify_sdist_contents(repository, incomplete)
 

@@ -21,7 +21,7 @@ internals. Write in plain, everyday language in both English and Japanese.
 - **No padding or repeated reassurance.** Cut filler such as "no specialist
   knowledge is required" and do not restate the same sentence in other words.
 - **Explain a technical term once.** Define kept terms at their main section or
-  in `docs/reference/glossary.md`, then reuse the term and link when helpful.
+  in `docs/reference/glossary.rst`, then reuse the term and link when helpful.
 - **`docs/` vs `devdocs/`.** Put user tasks, input/output contracts, physical
   equations, and model limits in `docs/`. Put internal architecture, worker
   scheduling and cache internals, and implementation edge cases in `devdocs/`
@@ -34,8 +34,8 @@ internals. Write in plain, everyday language in both English and Japanese.
 
 Simplifying must never make a sign, direction, unit, or condition ambiguous.
 
-**English** (based on `docs/methods/ray-shielding.md` and
-`docs/reference/summary-csv.md`):
+**English** (based on `docs/methods/ray-shielding.rst` and
+`docs/reference/summary-csv.rst`):
 
 - *Before:* "The resolved unit freestream direction points in the direction in
   which the freestream travels."
@@ -45,8 +45,8 @@ Simplifying must never make a sign, direction, unit, or condition ambiguous.
 - *After:* "Elapsed time for this case, including writing its VTP file (if
   enabled) but not the final Summary CSV."
 
-**Japanese** (made-up stiff translations of `docs/guides/batch-runs.md` and
-`docs/guides/preparing-cases.md`, followed by plain Japanese):
+**Japanese** (made-up stiff translations of `docs/guides/batch-runs.rst` and
+`docs/guides/preparing-cases.rst`, followed by plain Japanese):
 
 - *Before:* 「当該ケースの計算に際して、キャンセルの有無はケース間で確認されるため留意されたい。」
 - *After:* 「キャンセルはケースとケースの間で確認されます。実行中のケースが終わってから停止します。」
@@ -158,7 +158,7 @@ Use one Japanese term per concept.
 | normal force | 垂直力 | Body-axis force along `-Z_body` (`CN`). |
 | side force | 横力 | Body-axis force along `+Y_body` (`CY`). |
 | lift | 揚力 | Stability-axis lift (`CL`). |
-| drag | 抗力 | Stability-axis drag (`CD`). |
+| drag | 抵抗 | Stability-axis drag (`CD`). The coefficient is 抵抗係数. |
 | traction | 表面力 | Local load per unit area on a panel (`traction_coeff_stl`). |
 | normal traction | 法線表面力 | Pressure-like component opposite outward normal (`normal_traction_coeff`). |
 | tangential traction | 接線表面力 | Shear (friction) component along in-plane flow (`tangential_traction_coeff`, FMF only). |

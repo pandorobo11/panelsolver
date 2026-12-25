@@ -2,7 +2,7 @@
 
 Use repository documentation in this order:
 
-1. [`docs/`](../docs/index.md) is the current user-facing specification for
+1. [`docs/`](../docs/index.rst) is the current user-facing specification for
    supported commands, inputs, outputs, numerical conventions, physical models,
    and the stable Python API.
 2. [`devdocs/architecture/`](architecture/overview.md) describes the current

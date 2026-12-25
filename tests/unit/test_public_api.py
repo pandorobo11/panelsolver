@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import os
-import re
 import shutil
 import tempfile
 import unicodedata
@@ -27,9 +26,10 @@ from panelsolver.domains.fmf import read_cases as read_fmf_cases
 from panelsolver.domains.hypersonic import adapt_row as adapt_hypersonic_row
 from panelsolver.domains.hypersonic import read_cases as read_hypersonic_cases
 from tests.current_case_fixtures import read_current_cases
+from tests.doc_blocks import marked_blocks
 
 INPUTS = Path(__file__).parents[1] / "fixtures" / "phase1" / "inputs"
-PYTHON_API_DOC = Path(__file__).parents[2] / "docs" / "reference" / "python-api.md"
+PYTHON_API_DOC = Path(__file__).parents[2] / "docs" / "reference" / "python-api.rst"
 
 
 def _paths(row) -> tuple[str, ...]:
@@ -83,13 +83,7 @@ class PublicApiTests(unittest.TestCase):
 
     def test_documented_minimal_examples_use_and_execute_the_root_api(self) -> None:
         source = PYTHON_API_DOC.read_text(encoding="utf-8")
-        examples = dict(
-            re.findall(
-                r"<!-- python-api-example: ([a-z]+) -->\s*```python\n(.*?)```",
-                source,
-                flags=re.DOTALL,
-            )
-        )
+        examples = marked_blocks(source, "python-api-example", "python")
         self.assertEqual({"fmf", "hypersonic"}, set(examples))
 
         with tempfile.TemporaryDirectory() as temporary:

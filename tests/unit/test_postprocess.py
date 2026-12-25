@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import inspect
 import pickle
-import re
 import shutil
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
@@ -24,6 +23,7 @@ from panelsolver.core import execute_case
 from panelsolver.core._sectional_integration import integrate_sectional_loads
 from panelsolver.core.sectional import resolve_sectional_load_spec
 from panelsolver.postprocess import SectionalLoads, compute_sectional_loads
+from tests.doc_blocks import marked_blocks
 
 PLATE = Path(__file__).parents[1] / "fixtures/phase1/inputs/stl/plate.stl"
 DEFINITION = {
@@ -246,7 +246,7 @@ def test_inputs_and_returned_arrays_are_immutable_without_caller_aliases():
 
 
 def test_result_and_every_nested_object_reject_field_assignment():
-    """Keep the read-only promise in docs/reference/python-api.md."""
+    """Keep the read-only promise in docs/reference/python-api.rst."""
     result = _solve("fmf")
     loads = compute_sectional_loads(result, **DEFINITION)
     for value in (*_dataclasses(result), *_dataclasses(loads)):
@@ -292,14 +292,13 @@ def test_keyword_only_contract_and_empty_range():
 
 
 def test_documented_sectional_example_runs_for_both_domains():
-    documentation = Path(__file__).parents[2] / "docs/reference/python-api.md"
-    example = re.search(
-        r"<!-- python-api-sectional-example -->\s*```python\n(.*?)```",
+    documentation = Path(__file__).parents[2] / "docs/reference/python-api.rst"
+    example = marked_blocks(
         documentation.read_text(encoding="utf-8"),
-        flags=re.DOTALL,
-    )
-    assert example is not None
+        "python-api-sectional-example",
+        "python",
+    )[""]
     for domain in ("fmf", "hypersonic"):
         namespace = {"result": _solve(domain)}
-        exec(compile(example[1], "python-api:sectional", "exec"), namespace)  # noqa: S102
+        exec(compile(example, "python-api:sectional", "exec"), namespace)  # noqa: S102
         assert isinstance(namespace["loads"], SectionalLoads)
