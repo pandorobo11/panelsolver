@@ -55,6 +55,15 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 for os in self.jobs["installed-wheel"]["strategy"]["matrix"]["os"]
             },
         )
+        versions = self.jobs["test-python"]
+        self.assertEqual(self.jobs["test"]["steps"], versions["steps"])
+        self.assertTrue(versions["runs-on"].startswith("ubuntu-"))
+        self.assertEqual("false", versions["strategy"]["fail-fast"])
+        self.assertEqual(["3.13", "3.14"], versions["strategy"]["matrix"]["python"])
+        self.assertEqual(
+            "${{ matrix.python || '3.12' }}",
+            self.action("test", "astral-sh/setup-uv")["with"]["python-version"],
+        )
         for name in ("test", "installed-wheel"):
             macos = self.jobs[f"{name}-macos"]
             self.assertTrue(macos["runs-on"].startswith("macos-"))
@@ -230,7 +239,13 @@ class ReleaseWorkflowTests(unittest.TestCase):
         gate = self.jobs["artifact"]
         prerequisites = self.needs("artifact")
         self.assertTrue(
-            {"quality", "distribution-build", "installed-wheel", "clean-install"}
+            {
+                "quality",
+                "test-python",
+                "distribution-build",
+                "installed-wheel",
+                "clean-install",
+            }
             <= prerequisites
         )
         self.assertEqual("${{ always() }}", gate["if"])

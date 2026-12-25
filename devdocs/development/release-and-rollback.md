@@ -43,16 +43,18 @@ original wheel.
 
 Source `test` jobs run the complete pytest suite (with slow-test timings), Embree
 availability checks, and the unchanged scheduler lifecycle probe independently
-on Ubuntu, Windows, and macOS. They do not wait for distribution production.
+on Ubuntu, Windows, and macOS with Python 3.12, and on Ubuntu with Python 3.13
+and 3.14. They do not wait for distribution production.
 Windows and macOS `installed-wheel` jobs reinstall the uploaded wheel and run
 the full installed-wheel smoke. Ubuntu `clean-install` runs that smoke, including
 release archives, after installing the exact wheel with its declared dependencies
 and `rayaccel` extra in an empty environment outside the checkout.
 
 The required `artifact` gate runs even when a prerequisite fails or is skipped,
-and explicitly requires quality, distribution production, and the Windows and
-Ubuntu installed-wheel validation to succeed. The protected-main contexts are
-`test (ubuntu-latest)`, `test (windows-latest)`, and `artifact`.
+and explicitly requires quality, the Python 3.13 and 3.14 tests, distribution
+production, and the Windows and Ubuntu installed-wheel validation to succeed. The
+protected-main contexts are `test (ubuntu-latest)`, `test (windows-latest)`, and
+`artifact`.
 
 The macOS jobs do not block merging, because GitHub often has no free macOS arm64
 runner and then fails the job after about 15 minutes. `test (macos-15)` still runs

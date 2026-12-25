@@ -62,7 +62,7 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v9.0.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python || '3.12' }}
 
       - name: Install Linux GUI runtime
         if: runner.os == 'Linux'
@@ -88,6 +88,16 @@ jobs:
         run: >-
           uv run --no-sync python scripts/probe_scheduler_lifecycle.py
           --iterations 10 --timeout-seconds 90
+
+  # The other supported Python versions. The artifact gate requires this job.
+  test-python:
+    name: test (ubuntu-latest, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]
+    runs-on: ubuntu-latest
+    steps: *test-steps
 
   # GitHub often has no free macOS arm64 runner and then fails the job after about
   # 15 minutes. This job is therefore not required for merging. A release
@@ -279,7 +289,7 @@ jobs:
   # Keep the protected-main context, and fail closed even if a consumer is skipped.
   # Quality previously gated the required test jobs; retain it in this required gate.
   artifact:
-    needs: [quality, distribution-build, installed-wheel, clean-install]
+    needs: [quality, test-python, distribution-build, installed-wheel, clean-install]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

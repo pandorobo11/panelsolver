@@ -3,8 +3,9 @@
 ## Set up
 
 Python 3.12 or newer and `uv` are required for the repository workflow.
-Python 3.12 is the current CI baseline. On macOS, version 14.4 or newer is
-required, the minimum for Qt 6.12; see
+Python 3.12 is the CI baseline on every platform; CI also runs the tests with
+Python 3.13 and 3.14 on Ubuntu. On macOS, version 14.4 or newer is required, the
+minimum for Qt 6.12; see
 [macOS table accessibility dependency](gui-visual-smoke.md#macos-table-accessibility-dependency).
 The base install and GUI tests were checked on macOS with Python 3.14.
 
