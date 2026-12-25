@@ -583,14 +583,17 @@ def _smoke_packaged_documentation() -> None:
 
     with DocumentationSite() as site:
         root = site.resolve().parent
-        for page in ("index.html", "methods/fmf.html", "methods/hypersonic.html"):
+        for page in (
+            "index.html",
+            "search.html",
+            "methods/fmf.html",
+            "methods/hypersonic.html",
+        ):
             if not site.resolve(page).is_file():
                 raise RuntimeError(f"installed documentation page is missing: {page}")
-        for legal_name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
-            if not (root / legal_name).is_file():
-                raise RuntimeError(
-                    f"installed documentation file is missing: {legal_name}"
-                )
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md", "searchindex.js"):
+            if not (root / name).is_file():
+                raise RuntimeError(f"installed documentation file is missing: {name}")
 
 
 def _smoke_packaged_examples(staging: Path) -> None:
@@ -753,7 +756,9 @@ def main(argv: list[str] | None = None) -> int:
     if any("xlrd" in requirement.casefold() for requirement in requirements):
         raise RuntimeError("installed wheel still requires removed xlrd dependency")
     if any(
-        requirement.casefold().startswith(("mkdocs", "latex2mathml"))
+        requirement.casefold().startswith(
+            ("sphinx", "myst-parser", "pygments", "latex2mathml")
+        )
         for requirement in requirements
     ):
         raise RuntimeError("documentation build dependency leaked into runtime")

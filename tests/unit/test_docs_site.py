@@ -123,17 +123,18 @@ class DocumentationSiteTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_navigation_registers_every_document_once(self) -> None:
-        from mkdocs.config import load_config
-
-        def pages(node):
-            if isinstance(node, str):
-                yield node
-            else:
-                for child in node.values() if isinstance(node, dict) else node:
-                    yield from pages(child)
-
-        nav = load_config(config_file=str(ROOT / "mkdocs.yml"))["nav"]
-        registered = list(pages(nav))
+        index = (ROOT / "docs/index.md").read_text(encoding="utf-8")
+        trees = re.findall(
+            r"^```\{toctree\}\n(.*?)^```", index, re.MULTILINE | re.DOTALL
+        )
+        registered = ["index.md"]
+        for tree in trees:
+            self.assertIn(":hidden:", tree)
+            for line in tree.splitlines():
+                if line and not line.startswith(":"):
+                    match = re.fullmatch(r".+ <([^>]+)>", line)
+                    self.assertIsNotNone(match, line)
+                    registered.append(match[1] + ".md")
         self.assertEqual(len(registered), len(set(registered)))
         home = _ResourceParser()
         home.feed((self.site / "index.html").read_text(encoding="utf-8"))
@@ -144,6 +145,61 @@ class DocumentationSiteTests(unittest.TestCase):
             for path in (ROOT / "docs").rglob("*.md")
         }
         self.assertEqual(set(registered), sources)
+
+    def test_offline_search_uses_local_index_without_fetching_results(self) -> None:
+        search = (self.site / "search.html").read_text(encoding="utf-8")
+        self.assertIn('Search.loadIndex("searchindex.js")', search)
+        self.assertTrue((self.site / "searchindex.js").is_file())
+        options = (self.site / "_static/documentation_options.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("SHOW_SEARCH_SUMMARY: false", options)
+        for name in (".buildinfo", ".doctrees", "objects.inv", "genindex.html"):
+            self.assertFalse((self.site / name).exists())
+
+    def test_repeated_build_is_byte_identical(self) -> None:
+        second = Path(self.temporary.name) / "second"
+        build_documentation_site(ROOT, second)
+
+        def contents(site):
+            return {
+                path.relative_to(site): path.read_bytes()
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+
+        first_files = contents(self.site)
+        second_files = contents(second)
+        self.assertEqual(first_files.keys(), second_files.keys())
+        for path, data in first_files.items():
+            self.assertTrue(data == second_files[path], str(path))
+
+    def test_sphinx_warnings_and_invalid_math_leave_destination_intact(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="docs source ü ") as temporary:
+            root = Path(temporary)
+            (root / "docs").mkdir()
+            (root / "src").mkdir()
+            for path in ("docs/conf.py", "src/panelsolver_docs_math.py"):
+                shutil.copyfile(ROOT / path, root / path)
+            for folder in ("stylesheets", "javascripts"):
+                path = Path("docs/assets") / folder
+                shutil.copytree(ROOT / path, root / path)
+            site = root / "site"
+            site.mkdir()
+            (site / "old").touch()
+            for content, message in (
+                ("[broken](missing.md)", "missing"),
+                (r"$\unknowncommand{x}$", "Invalid LaTeX"),
+            ):
+                (root / "docs/index.md").write_text(
+                    "# Test\n\n" + content, encoding="utf-8"
+                )
+                with (
+                    self.subTest(content=content),
+                    self.assertRaisesRegex(RuntimeError, message),
+                ):
+                    build_documentation_site(root, site)
+                self.assertEqual(list(site.iterdir()), [site / "old"])
 
     def test_site_preserves_legal_files(self) -> None:
         self.assertEqual(
@@ -206,8 +262,8 @@ class DocumentationSiteTests(unittest.TestCase):
                     self.assertTrue(target.is_file(), target)
                     referenced.add(target.resolve())
             for required in (
-                "assets/stylesheets/panelsolver-docs.css",
-                "assets/javascripts/panelsolver-docs.js",
+                "_static/panelsolver-docs.css",
+                "_static/panelsolver-docs.js",
             ):
                 self.assertIn((self.site / required).resolve(), referenced, str(html))
         for css in self.site.rglob("*.css"):
@@ -259,7 +315,7 @@ class DocumentationSiteTests(unittest.TestCase):
                 self.assertEqual(0, evaluate("Object.keys(handlers).length"))
 
     def test_project_javascript_releases_link_scroll_on_hash_change(self) -> None:
-        javascript = (self.site / "assets/javascripts/panelsolver-docs.js").read_text(
+        javascript = (self.site / "_static/panelsolver-docs.js").read_text(
             encoding="utf-8"
         )
         self.assert_navigation_unlocks_at_the_right_time(javascript)

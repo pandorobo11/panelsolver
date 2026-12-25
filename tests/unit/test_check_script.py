@@ -27,10 +27,10 @@ class CheckScriptTests(unittest.TestCase):
             ("uv", "run", "--no-sync", "ruff", "check"): "lint",
             ("uv", "run", "--no-sync", "mypy"): "mypy",
             ("uv", "run", "--no-sync", "pytest"): "pytest",
-            ("uv", "run", "--no-sync", "mkdocs", "build"): "docs",
             ("uv", "build"): "build",
         }
         scripts = {
+            "scripts/build_docs.py": "docs",
             "scripts/generate_us1976_sentman_table.py": "us1976",
             "scripts/generate_docs_angle_response_plots.py": "plots",
             "scripts/probe_scheduler_lifecycle.py": "scheduler",
@@ -67,7 +67,9 @@ class CheckScriptTests(unittest.TestCase):
                     elif kind == "pytest":
                         self.assertEqual(pytest_options, command[4:])
                     elif kind == "docs":
-                        self.assertIn("--strict", command)
+                        self.assertEqual(
+                            ("python", "scripts/build_docs.py"), command[3:]
+                        )
                     elif kind == "distributions":
                         self.assertIn("verify-distributions", command)
                 # Exact semantic stages protect required checks, ordering and

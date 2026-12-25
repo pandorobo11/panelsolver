@@ -62,25 +62,22 @@ publication figures or publication prose.
 
 ## Offline documentation static assets
 
-The wheel and standalone documentation ZIP redistribute the generated MkDocs
-site, including theme CSS, JavaScript, images, and webfonts. This content is a
-vendored release-artifact exception to the separately installed dependency
-boundary described below. The site uses the built-in `readthedocs` theme from
-the locked MkDocs 1.6.1 distribution. The external `sphinx-rtd-theme` Python
-package is not installed or added as a runtime dependency. MkDocs carries an
-adapted Sphinx RTD Theme asset snapshot. MkDocs made changes to both the CSS
-updated from Sphinx RTD Theme 1.2.0 and the separately loaded theme JavaScript,
-which retains the upstream 1.0.0 build header and navigation behavior carried
-forward in 1.2.0. The JavaScript also embeds the webpack bootstrap runtime and
-an independently licensed requestAnimationFrame polyfill. The versions below
-are established from the MkDocs 1.6.1 source and theme-upgrade history, the
-Sphinx RTD Theme 1.2.0 tag and lockfile, tagged component sources, file headers,
-and embedded font metadata.
+The wheel and documentation ZIP include a Sphinx-generated site. The build
+tools are separate from the runtime requirements. The asset audit uses the
+Sphinx and Pygments distribution licenses, the [theme tag and npm lockfile](https://github.com/readthedocs/sphinx_rtd_theme/tree/3.1.1),
+the [jQuery extension](https://github.com/sphinx-contrib/jquery/tree/v4.1),
+the [Snowball sources](https://github.com/snowballstem/snowball/tree/v3.0.1),
+and the [English stopword list](https://github.com/snowballstem/snowball-website/blob/efb4ae4d65769fb1652acbe608c0c817e746c730/algorithms/english/stop.txt).
+The shipped jQuery version comes from the extension's file header. The theme's
+npm development dependency does not supply that file.
 
 | Redistributed content | Copyright holder | License | Required preservation |
 |---|---|---|---|
-| MkDocs 1.6.1 templates, adaptations in `css/theme.css` and `js/theme.js`, `theme_extra` CSS/JS, and favicon | Copyright © 2014-present Tom Christie | BSD-2-Clause | copyright, conditions, and disclaimer |
-| Sphinx RTD Theme 1.2.0 CSS and navigation JavaScript source adapted by MkDocs | Copyright © 2013-2018 Dave Snider, Read the Docs, Inc. and contributors | MIT | copyright and permission notice |
+| Sphinx 9.1.1 HTML templates, JavaScript, CSS, images and search support | Copyright © 2007-2026 Sphinx team | BSD-2-Clause | copyright, conditions and disclaimer |
+| sphinxcontrib-jquery 4.1 compatibility shim | Sphinx contributors, Adam Turner (2022) | BSD-2-Clause for the shim, 0BSD for the package | shim header and complete licenses |
+| Snowball 3.0.1 base and English stemmers and English stopwords in `language_data.js` | Martin Porter, Richard Boulton, Yoshiki Shibukawa and Olly Betts | BSD-3-Clause | copyright, conditions and disclaimer |
+| Pygments 2.20.0 generated syntax highlighting styles | Copyright © 2006-2022 respective authors | BSD-2-Clause | copyright, conditions and disclaimer |
+| Sphinx RTD Theme 3.1.1 templates, CSS and navigation JavaScript | Copyright © 2013-2018 Dave Snider, Read the Docs, Inc. and contributors | MIT | copyright and permission notice |
 | Wyrm 1.0.9 styles compiled into `css/theme.css` | Copyright © 2013 Dave Snider | MIT | copyright and permission notice |
 | Bourbon 4.3.4 styles compiled into `css/theme.css` | Copyright © 2011-2017 thoughtbot, inc. | MIT | copyright and permission notice |
 | Bourbon Neat 1.9.1 styles compiled into `css/theme.css` | Copyright © 2012-2015 thoughtbot, inc. | MIT | copyright and permission notice |
@@ -88,7 +85,6 @@ and embedded font metadata.
 | Lato 3.0.0 package webfonts (font version 2.015) | Copyright © 2010-2015 Łukasz Dziedzic / tyPoland | SIL OFL 1.1 | copyright and complete OFL text; Reserved Font Name `Lato` retained because the font files are unmodified |
 | Roboto fontface 0.10.0 package's Roboto Slab webfonts (font version 1.100263) | Font data copyright Google 2013 | Apache-2.0 | upstream path scope and complete Apache-2.0 text |
 | jQuery 3.6.0 | Copyright OpenJS Foundation and other contributors | MIT | copyright and permission notice |
-| HTML5 Shiv 3.7.3 | Copyright © 2014 Alexander Farkas | MIT OR GPL-2.0-only; redistributed under the MIT option | upstream dual-license statement and complete MIT/GPL-2.0 texts |
 | webpack 4.46.0 bootstrap runtime embedded in `js/theme.js` | Copyright JS Foundation and other contributors | MIT | copyright and permission notice |
 | requestAnimationFrame polyfill embedded in `js/theme.js` | By Erik Möller; fixes from Paul Irish and Tino Zijdel (the upstream source provides no separate copyright line) | MIT | upstream attribution and complete permission notice |
 
@@ -101,10 +97,8 @@ files. All static references are local; no CDN, external font, or external
 JavaScript is required. These third-party works are not covered or relicensed
 by Panel Solver's project Apache-2.0 `LICENSE`.
 
-The small `assets/stylesheets/panelsolver-docs.css` table-width correction and
-`assets/javascripts/panelsolver-docs.js` navigation correction are Panel
-Solver-owned project code under Apache-2.0; they are kept outside the
-third-party theme asset prefixes and license mapping.
+Panel Solver provides `_static/panelsolver-docs.css` and
+`_static/panelsolver-docs.js` under Apache-2.0.
 
 ## Fluent UI semantic color token reference
 

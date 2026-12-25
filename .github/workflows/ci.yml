@@ -125,7 +125,7 @@ jobs:
           scripts/generate_docs_angle_response_plots.py --check
 
       - name: Build offline documentation strictly
-        run: uv run --no-sync mkdocs build --strict
+        run: uv run --no-sync python scripts/build_docs.py
 
       - name: Build distributions
         run: uv build

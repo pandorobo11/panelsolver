@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from contextlib import ExitStack
@@ -14,7 +15,11 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Self
 
 _AUDITED_DOCUMENTATION_BUILD_DEPENDENCIES = (
-    ("mkdocs", "MkDocs", "1.6.1"),
+    ("sphinx", "Sphinx", "9.1.1"),
+    ("myst-parser", "MyST", "5.2.1"),
+    ("sphinx-rtd-theme", "Sphinx RTD Theme", "3.1.1"),
+    ("sphinxcontrib-jquery", "sphinxcontrib-jquery", "4.1"),
+    ("pygments", "Pygments", "2.20.0"),
     ("latex2mathml", "latex2mathml", "3.81.0"),
 )
 
@@ -45,46 +50,57 @@ def validate_documentation_page(value: object) -> str:
 def build_documentation_site(project_root: Path, site_dir: Path) -> None:
     """Build the strict offline site without leaving a partial destination."""
     _verify_audited_build_dependencies()
-    try:
-        from mkdocs.commands.build import build
-        from mkdocs.config import load_config
-    except ImportError as exc:
-        raise RuntimeError(
-            "Building Panel Solver documentation requires the docs dependency group. "
-            "Run: uv sync --locked --group docs"
-        ) from exc
-
     project_root = Path(project_root).resolve()
     site_dir = Path(site_dir).resolve()
     site_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
-        prefix="panelsolver-mkdocs-",
+        prefix="panelsolver-sphinx-",
         dir=site_dir.parent,
     ) as temporary:
         staged_site = Path(temporary) / "site"
-        build_module_root = str(project_root / "src")
-        sys.path.insert(0, build_module_root)
-        try:
-            config = load_config(config_file=str(project_root / "mkdocs.yml"))
-            config["docs_dir"] = str(project_root / "docs")
-            config["site_dir"] = str(staged_site)
-            config["strict"] = True
-            previous_epoch = os.environ.get("SOURCE_DATE_EPOCH")
-            os.environ["SOURCE_DATE_EPOCH"] = "0"
-            try:
-                build(config)
-            finally:
-                if previous_epoch is None:
-                    os.environ.pop("SOURCE_DATE_EPOCH", None)
-                else:
-                    os.environ["SOURCE_DATE_EPOCH"] = previous_epoch
-        finally:
-            sys.path.remove(build_module_root)
-        if not (staged_site / "index.html").is_file():
-            raise RuntimeError("MkDocs did not generate index.html")
-        # MkDocs' generic 404 page uses root-relative assets that are meaningful
-        # only when served over HTTP, not when opened from a file:// archive.
-        (staged_site / "404.html").unlink(missing_ok=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "sphinx",
+                "-W",
+                "-b",
+                "html",
+                "-d",
+                str(Path(temporary) / "doctrees"),
+                str(project_root / "docs"),
+                str(staged_site),
+            ],
+            cwd=temporary,
+            check=False,
+            env={**os.environ, "SOURCE_DATE_EPOCH": "0", "PYTHONUTF8": "1"},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if result.returncode or not (staged_site / "index.html").is_file():
+            raise RuntimeError(f"Sphinx documentation build failed:\n{result.stdout}")
+        # The theme also distributes unused hosted-version and badge widgets.
+        for name in (
+            ".buildinfo",
+            "objects.inv",
+            "_static/js/versions.js",
+            "_static/js/badge_only.js",
+            "_static/css/badge_only.css",
+        ):
+            (staged_site / name).unlink(missing_ok=True)
+        # Sphinx writes templates and the Pygments stylesheet in native text
+        # mode. Keep their audited bytes identical on Windows and Unix.
+        for name in (
+            "basic.css",
+            "documentation_options.js",
+            "language_data.js",
+            "pygments.css",
+        ):
+            asset = staged_site / "_static" / name
+            asset.write_bytes(asset.read_bytes().replace(b"\r\n", b"\n"))
         for legal_name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
             shutil.copyfile(project_root / legal_name, staged_site / legal_name)
         shutil.copytree(
@@ -93,7 +109,7 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
         )
         if site_dir.exists():
             shutil.rmtree(site_dir)
-        shutil.copytree(staged_site, site_dir)
+        staged_site.rename(site_dir)
 
 
 def _verify_audited_build_dependencies() -> None:
@@ -120,8 +136,8 @@ def _editable_project_root() -> Path | None:
     project_root = package_dir.parent.parent
     if (
         (project_root / "pyproject.toml").is_file()
-        and (project_root / "mkdocs.yml").is_file()
-        and (project_root / "docs").is_dir()
+        and (project_root / "docs" / "conf.py").is_file()
+        and (project_root / "docs/index.md").is_file()
     ):
         return project_root
     return None

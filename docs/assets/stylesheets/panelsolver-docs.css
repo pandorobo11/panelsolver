@@ -1,4 +1,4 @@
-/* Panel Solver-owned correction for MkDocs tables inside the RTD scroll wrapper. */
+/* Panel Solver-owned correction for tables inside the RTD scroll wrapper. */
 .wy-table-responsive {
   width: 100%;
 }
@@ -13,4 +13,10 @@
   display: block;
   max-width: 100%;
   overflow-x: auto;
+}
+
+/* Long inline file names can exceed a phone viewport. */
+.rst-content code.literal .pre {
+  white-space: inherit;
+  overflow-wrap: anywhere;
 }

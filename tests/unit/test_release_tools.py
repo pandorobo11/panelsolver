@@ -8,12 +8,13 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
-from importlib import resources
+from functools import cache
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
+from panelsolver.docs_site import build_documentation_site
 from scripts.release_tools import (
     _DOCS_NOTICE_MARKERS,
     _DOCS_REQUIRED_LICENSES,
@@ -70,12 +71,15 @@ class ReleaseToolTests(unittest.TestCase):
             destination.write_bytes(contents)
         return repository
 
-    def theme_asset_payloads(self) -> dict[str, bytes]:
-        theme = resources.files("mkdocs").joinpath("themes", "readthedocs")
-        return {
-            name: theme.joinpath(*name.split("/")).read_bytes()
-            for name in _DOCS_THEME_ASSET_LICENSES
-        }
+    @staticmethod
+    @cache
+    def theme_asset_payloads() -> dict[str, bytes]:
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory) / "site"
+            build_documentation_site(Path(__file__).resolve().parents[2], site)
+            return {
+                name: (site / name).read_bytes() for name in _DOCS_THEME_ASSET_LICENSES
+            }
 
     def audited_docs_payloads(self) -> tuple[set[str], dict[str, bytes]]:
         members = {
@@ -191,10 +195,12 @@ class ReleaseToolTests(unittest.TestCase):
         )
         docs = {
             "index.html": b"home",
+            "search.html": b"search",
+            "searchindex.js": b"index",
             "methods/fmf.html": b"fmf",
             "methods/hypersonic.html": b"hypersonic",
-            "assets/javascripts/panelsolver-docs.js": b"project script\n",
-            "assets/stylesheets/panelsolver-docs.css": b"project styles\n",
+            "_static/panelsolver-docs.js": b"project script\n",
+            "_static/panelsolver-docs.css": b"project styles\n",
             "LICENSE": b"license\n",
             "THIRD_PARTY_NOTICES.md": (
                 repository / "THIRD_PARTY_NOTICES.md"
@@ -263,7 +269,7 @@ class ReleaseToolTests(unittest.TestCase):
                     "pyproject.toml",
                     "LICENSE",
                     "THIRD_PARTY_NOTICES.md",
-                    "mkdocs.yml",
+                    "docs/conf.py",
                     "src/panelsolver_docs_math.py",
                     "hatch_build.py",
                     "src/panelsolver/docs_site.py",
@@ -438,7 +444,7 @@ class ReleaseToolTests(unittest.TestCase):
             wheel = self.write_wheel(repository)
             with zipfile.ZipFile(wheel, "a") as archive:
                 archive.writestr(
-                    "panelsolver/_docs_site/css/unlicensed-theme.css",
+                    "panelsolver/_docs_site/_static/css/unlicensed-theme.css",
                     b"body {}\n",
                 )
             with self.assertRaisesRegex(RuntimeError, "unaudited theme assets"):
@@ -449,29 +455,27 @@ class ReleaseToolTests(unittest.TestCase):
         verify_offline_documentation_licenses(members, payloads.__getitem__)
         with self.assertRaisesRegex(RuntimeError, "missing audited theme assets"):
             verify_offline_documentation_licenses(
-                members - {"css/theme.css"}, payloads.__getitem__
+                members - {"_static/css/theme.css"}, payloads.__getitem__
             )
 
     def test_adapted_assets_and_polyfill_have_complete_license_mapping(self) -> None:
-        css_licenses = set(_DOCS_THEME_ASSET_LICENSES["css/theme.css"])
-        js_licenses = set(_DOCS_THEME_ASSET_LICENSES["js/theme.js"])
-        self.assertIn("MKDOCS-BSD-2-CLAUSE.txt", css_licenses)
-        self.assertIn("MKDOCS-BSD-2-CLAUSE.txt", js_licenses)
-        self.assertIn("SPHINX-RTD-THEME-1.2.0-MIT.txt", css_licenses)
-        self.assertIn("SPHINX-RTD-THEME-1.2.0-MIT.txt", js_licenses)
+        css_licenses = set(_DOCS_THEME_ASSET_LICENSES["_static/css/theme.css"])
+        js_licenses = set(_DOCS_THEME_ASSET_LICENSES["_static/js/theme.js"])
+        self.assertIn("SPHINX-RTD-THEME-3.1.1-MIT.txt", css_licenses)
+        self.assertIn("SPHINX-RTD-THEME-3.1.1-MIT.txt", js_licenses)
         polyfill_license = "REQUESTANIMATIONFRAME-POLYFILL-MIT.txt"
         self.assertIn(polyfill_license, js_licenses)
         self.assertIn(polyfill_license, _DOCS_REQUIRED_LICENSES)
         self.assertNotIn(
-            "assets/javascripts/panelsolver-docs.js",
+            "_static/panelsolver-docs.js",
             _DOCS_THEME_ASSET_LICENSES,
         )
         self.assertNotIn(
-            "assets/javascripts/panelsolver-docs.js",
+            "_static/panelsolver-docs.js",
             _DOCS_THEME_ASSET_SHA256,
         )
         self.assertNotIn(
-            "assets/stylesheets/panelsolver-docs.css",
+            "_static/panelsolver-docs.css",
             _DOCS_THEME_ASSET_LICENSES,
         )
         self.assertTrue(
@@ -485,16 +489,16 @@ class ReleaseToolTests(unittest.TestCase):
 
     def test_changed_audited_asset_fails_hash_gate(self) -> None:
         members, payloads = self.audited_docs_payloads()
-        asset = "css/theme.css"
+        asset = "_static/css/theme.css"
         payloads[asset] += b"\nchanged after audit\n"
         with self.assertRaisesRegex(RuntimeError, "changed since the license audit"):
             verify_offline_documentation_licenses(members, payloads.__getitem__)
 
     def test_unknown_css_javascript_and_font_assets_fail(self) -> None:
         for unknown in (
-            "css/unlicensed-theme.css",
-            "js/unlicensed-theme.js",
-            "css/fonts/unlicensed-theme.woff2",
+            "_static/css/unlicensed-theme.css",
+            "_static/js/unlicensed-theme.js",
+            "_static/css/fonts/unlicensed-theme.woff2",
         ):
             members, payloads = self.audited_docs_payloads()
             members.add(unknown)

@@ -54,14 +54,22 @@ dev = [
 docs = [
   "latex2mathml==3.81.0",
   "matplotlib",
-  "mkdocs==1.6.1",
+  "sphinx==9.1.1",
+  "myst-parser==5.2.1",
+  "sphinx-rtd-theme==3.1.1",
+  "sphinxcontrib-jquery==4.1",
+  "pygments==2.20.0",
 ]
 
 [build-system]
 requires = [
   "hatchling>=1.27",
   "latex2mathml==3.81.0",
-  "mkdocs==1.6.1",
+  "sphinx==9.1.1",
+  "myst-parser==5.2.1",
+  "sphinx-rtd-theme==3.1.1",
+  "sphinxcontrib-jquery==4.1",
+  "pygments==2.20.0",
 ]
 build-backend = "hatchling.build"
 
@@ -79,7 +87,6 @@ include = [
   "/docs",
   "/examples",
   "/hatch_build.py",
-  "/mkdocs.yml",
   "/pyproject.toml",
   "/scripts/generate_us1976_sentman_table.py",
   "/scripts/generate_sphere_cone_example.py",
