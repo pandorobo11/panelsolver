@@ -91,7 +91,7 @@ for factory in (QtWidgets.QTableWidget, FrozenCaseTable):
 print("Cocoa selected cells and parent table IDs survived all model/selection cycles")
 """
 
-# QTBUG-134784: reading a native cell value and then destroying the table
+# QTBUG-134784: reading a native cell's text and then destroying the table
 # released a freed element when the autorelease pool drained (fixed in Qt 6.9.1).
 _CELL_LIFETIME_PROBE = r"""
 import shiboken6
@@ -122,11 +122,14 @@ for factory in (QtWidgets.QTableWidget, FrozenCaseTable):
                           types=(ctypes.c_uint,))
             rows = items(send(native, "accessibilityRows"))
             assert len(rows) == 3
-            for row in rows:
-                cells = items(send(row, "accessibilityChildren"))
+            for row, native_row in enumerate(rows):
+                cells = items(send(native_row, "accessibilityChildren"))
                 assert cells
-                for cell in cells:
-                    send(cell, "accessibilityValue")
+                for column, cell in enumerate(cells):
+                    # Reading the text makes Qt create and cache the real cell.
+                    title = send(cell, "accessibilityTitle")
+                    text = send(title, "UTF8String", ctypes.c_char_p)
+                    assert text == f"case-{row}-value-{column}".encode(), text
         shiboken6.delete(table)
         application.processEvents()
         send(pool, "drain", result=None)

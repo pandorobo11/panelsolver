@@ -7,7 +7,7 @@ GUI.
 
 ## Prerequisites
 
-macOS 14 or newer and Python 3.12 or newer are required. On Apple Silicon Macs,
+macOS 14.4 or newer and Python 3.12 or newer are required. On Apple Silicon Macs,
 the optional `rayaccel` extra still requires Python 3.12 or 3.13 and macOS 15 or
 newer (`embreex4` packages exist only for those). Python 3.12 is the CI
 baseline. Prepare the locked local environment from the repository root:
@@ -242,8 +242,8 @@ normal table accessibility enabled.
 
 Qt had two native table-accessibility crashes on macOS:
 
-- **QTBUG-134784** (cell lifetime): reading native cell values and then
-  destroying the table crashes on Qt 6.9.0. It is fixed in Qt 6.9.1.
+- **QTBUG-134784** (cell lifetime): reading native cell contents and
+  then destroying the table crashes on Qt 6.9.0. It is fixed in Qt 6.9.1.
 - **[QTBUG-149612](https://bugreports.qt.io/browse/QTBUG-149612)** (selected
   cell): resolving a selected cell deletes the table's accessibility interface.
   It affects Qt 6.11.2 and 6.12.0 and is fixed in Qt 6.12.1.
@@ -257,7 +257,7 @@ and `FrozenCaseTable` (including the pinned Case ID view):
 
 - the selected-cell probe checks that inspecting native rows, cells, and
   selections preserves the parent table accessibility interface (QTBUG-149612);
-- the cell-lifetime probe reads native cell values, destroys the table, and
+- the cell-lifetime probe reads native cell text, destroys the table, and
   drains the autorelease pool (QTBUG-134784).
 
 Observed results on macOS: Qt 6.9.0 crashes in the cell-lifetime probe,
@@ -268,9 +268,13 @@ Python-only checks do not exercise these native Cocoa paths.
 
 Moving off PySide6 6.9.0 removes the macOS-only Python 3.12–3.13 limit:
 Python 3.12 or newer now applies on all platforms, and the base install and GUI
-tests were checked on macOS with Python 3.14. Because PySide6 6.12.1 packages
-are published for macOS 14 and later, macOS now requires macOS 14 or newer
-(6.9.0 supported macOS 12 and 13); on older macOS, `pip` cannot install it.
+tests were checked on macOS with Python 3.14.
+
+macOS 14.4 or newer is now required, while 6.9.0 supported macOS 12 and 13.
+[Qt 6.12 requires macOS 14.4](https://doc.qt.io/qt-6.12/macos.html), and its
+libraries declare that minimum. The PySide6 6.12.1 wheels are tagged
+`macosx_14_0`, so `pip` rejects macOS 13 and older but still installs on macOS
+14.0 to 14.3, which Qt does not support.
 
 ## Scope of visual findings
 

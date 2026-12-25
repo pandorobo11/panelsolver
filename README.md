@@ -16,7 +16,7 @@ modified Newtonian, tangent-wedge, tangent-cone, or Prandtl–Meyer methods. See
 
 ## Requirements and installation
 
-Python 3.12 or newer is required. On macOS, macOS 14 or newer is required.
+Python 3.12 or newer is required. On macOS, version 14.4 or newer is required.
 On Apple Silicon Macs, the optional `rayaccel` extra requires Python 3.12 or
 3.13 and macOS 15 or newer. The v0.2.0rc1 wheel below was built before this
 change and needs Python 3.12 or 3.13 on macOS. See the

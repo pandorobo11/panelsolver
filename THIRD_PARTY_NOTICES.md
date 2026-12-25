@@ -131,7 +131,7 @@ upstream project for its applicable license and notices.
 
 Except for the audited offline-documentation assets above, the panelsolver
 wheel does not contain runtime-dependency source or binaries. In particular,
-it declares `PySide6>=6.9.3,<7` as an external dependency and does not contain
-PySide6 or Qt binaries. A future standalone application bundle, for example one
-produced with PyInstaller, would require a separate license and notice audit
-for every bundled dependency and binary.
+it declares PySide6 as an external dependency and does not contain PySide6 or Qt
+binaries. A future standalone application bundle, for example one produced with
+PyInstaller, would require a separate license and notice audit for every bundled
+dependency and binary.
