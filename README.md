@@ -87,9 +87,9 @@ server or network access.
 - [Documentation home](docs/index.rst) explains how the documentation is organized.
 - Begin with [Installation](docs/getting-started/installation.rst) and the
   [Quickstart](docs/getting-started/quickstart.rst).
-- Then use the [Guides](docs/index.rst) for everyday tasks, the
-  [Reference](docs/index.rst) for exact columns and fields, and
-  [Methods](docs/index.rst) for the equations behind the results.
+- Then use the [Guides](docs/guides) for everyday tasks, the
+  [Reference](docs/reference) for exact columns and fields, and
+  [Methods](docs/methods) for the equations behind the results.
 - Review the [compatibility and versioning policy](docs/about/compatibility.rst)
   for the supported commands, file formats, and Python API.
 - [Developer documentation](devdocs/README.md)

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def _source_math_counts(source: str) -> Counter[str]:
     """Count authored formulas independently of the rendering extension."""
     prose = re.sub(
-        r"^\.\. code-block::[^\n]*\n(?:   .*\n|\n)*", "", source, flags=re.MULTILINE
+        r"^( *)\.\. code-block::.*\n(?:\1 +.*\n| *\n)*", "", source, flags=re.MULTILINE
     )
     prose = re.sub(r"``.*?``", "", prose, flags=re.DOTALL)
     return Counter(
@@ -88,29 +88,15 @@ class DocumentationSiteTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_navigation_registers_every_document_once(self) -> None:
-        index = (ROOT / "docs/index.rst").read_text(encoding="utf-8")
-        trees = re.findall(
-            r"^\.\. toctree::\n((?:   [^\n]*\n|\n)+)", index, re.MULTILINE | re.DOTALL
-        )
-        registered = ["index.rst"]
-        for tree in trees:
-            self.assertIn(":hidden:", tree)
-            for line in tree.splitlines():
-                line = line.strip()
-                if line and not line.startswith(":"):
-                    match = re.fullmatch(r".+ <([^>]+)>", line)
-                    self.assertIsNotNone(match, line)
-                    registered.append(match[1] + ".rst")
-        self.assertEqual(len(registered), len(set(registered)))
-        home = _ResourceParser()
-        home.feed((self.site / "index.html").read_text(encoding="utf-8"))
-        for path in set(registered) - {"index.rst"}:
-            self.assertIn(Path(path).with_suffix(".html").as_posix(), home.links)
-        sources = {
-            path.relative_to(ROOT / "docs").as_posix()
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        sidebar = _ResourceParser()
+        sidebar.feed(re.search(r'<nav class="bd-docs-nav.*?</nav>', html, re.DOTALL)[0])
+        sources = [
+            path.relative_to(ROOT / "docs").with_suffix(".html").as_posix()
             for path in (ROOT / "docs").rglob("*.rst")
-        }
-        self.assertEqual(set(registered), sources)
+            if path != ROOT / "docs/index.rst"
+        ]
+        self.assertCountEqual(sidebar.links, sources)
 
     def test_offline_search_uses_local_index_without_fetching_results(self) -> None:
         search = (self.site / "search.html").read_text(encoding="utf-8")
