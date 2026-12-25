@@ -5,8 +5,8 @@ A sectional definition CSV describes one or more axes along which to slice each
 case. Sectional loads and Sectional Cp use separate definition files with almost
 the same columns. Keep these files separate from your case tables. See
 :doc:`Sectional loads and Cp <../guides/sectional>` for how to run them. From
-Python, pass the same values as arguments to :ref:`\`\`compute_sectional_loads\`\`
-<sectional-aerodynamic-load-distributions>` or :ref:`\`\`compute_sectional_cp\`\`
+Python, pass the same values as arguments to :ref:`compute_sectional_loads
+<sectional-aerodynamic-load-distributions>` or :ref:`compute_sectional_cp
 <sectional-cp-sections>`.
 
 Common columns

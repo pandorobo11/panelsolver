@@ -233,7 +233,7 @@ For ``leeward_eq=shield``,
    C_p=0.
 
 This sets surface pressure to freestream pressure, :math:`p=p_\infty`. The
-separate :ref:`\`\`shielding_on\`\` setting <ray-shielding-versus-leeward-eq-shield>`
+separate :ref:`shielding_on setting <ray-shielding-versus-leeward-eq-shield>`
 controls geometric occlusion.
 
 Prandtl–Meyer expansion

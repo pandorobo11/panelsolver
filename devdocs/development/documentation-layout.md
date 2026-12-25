@@ -10,9 +10,8 @@ page. Keep navigation labels and page headings independent of file placement.
 Use `:doc:` for pages and `:ref:` for sections. Give linked sections an
 explicit label matching their HTML heading ID. Keep labels unique across the
 manual. Use `list-table` for tables so gettext can extract each cell separately.
-Keep literal spans inside explicit reference titles escaped with backslashes.
-The Sphinx configuration renders those spans and literals in emphasized
-captions after resolving references.
+rST cannot nest markup, so write link titles as plain text and close emphasis
+around a literal.
 
 ## Section roles
 

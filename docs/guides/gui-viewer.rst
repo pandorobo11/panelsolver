@@ -17,7 +17,7 @@ made from different settings, the Viewer explains why nothing is shown.
 .. image:: ../assets/screenshots/gui-result.png
    :alt: Panel Solver Viewer showing the newt_pm cube result colored by Cp
 
-*The ``newt_pm`` case with its matching VTP colored by ``Cp``.*
+*The* ``newt_pm`` *case with its matching VTP colored by* ``Cp``.
 
 To look at any VTP file, choose **File > Open VTP...** or the Viewer's **Open
 VTP...** button, or drag the ``.vtp`` file onto the window. The file does not

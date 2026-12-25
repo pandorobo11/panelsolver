@@ -58,7 +58,7 @@ shielding is disabled, the effective backend is ``not_used``.
 
 Results record the effective backend as ``ray_backend_used`` in :ref:`Summary
 CSV <execution-and-output-fields>` and :ref:`VTP field data
-<common-field-data>`. The per-panel mask is VTP :ref:`\`\`shielded\`\`
+<common-field-data>`. The per-panel mask is VTP :ref:`shielded
 <common-cell-data>`, and Summary CSV reports its count as ``shielded_faces``.
 
 Ray-query batching can be tuned as described in the :doc:`Environment-variable
