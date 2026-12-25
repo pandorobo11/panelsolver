@@ -5,7 +5,7 @@ import pickle
 import re
 import shutil
 from copy import deepcopy
-from dataclasses import fields, is_dataclass, replace
+from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -76,6 +76,16 @@ def _arrays(value):
     elif isinstance(value, tuple):
         for item in value:
             yield from _arrays(item)
+
+
+def _dataclasses(value):
+    if is_dataclass(value):
+        yield value
+        for field in fields(value):
+            yield from _dataclasses(getattr(value, field.name))
+    elif isinstance(value, tuple):
+        for item in value:
+            yield from _dataclasses(item)
 
 
 @pytest.mark.parametrize("domain", ("fmf", "hypersonic"))
@@ -233,6 +243,16 @@ def test_inputs_and_returned_arrays_are_immutable_without_caller_aliases():
         compute_sectional_loads(copied, **DEFINITION).case_signature
         == result.case_signature
     )
+
+
+def test_result_and_every_nested_object_reject_field_assignment():
+    """Keep the read-only promise in docs/reference/python-api.md."""
+    result = _solve("fmf")
+    loads = compute_sectional_loads(result, **DEFINITION)
+    for value in (*_dataclasses(result), *_dataclasses(loads)):
+        name = fields(value)[0].name
+        with pytest.raises(FrozenInstanceError):
+            setattr(value, name, getattr(value, name))
 
 
 def test_public_wrapper_preserves_a1_validation():

@@ -18,7 +18,7 @@ CasesPanel tests left their panels to GC.
 forces GC in the real Qt worker, and checks native destruction after every test,
 including an intentional test failure during a run. For every other GUI test, the
 autouse fixture in `conftest.py` fails the test that leaves a native CasesPanel or
-MainWindow alive. Tests outside `CasesPanelTests` get the same ownership by mixing
+MainWindow alive or lets another thread destroy it. Tests outside `CasesPanelTests` get the same ownership by mixing
 in `test_cases_panel.CasesPanelFixture`; never call `make_panel` on a throwaway
 `CasesPanelTests()` instance, whose cleanups never run. The subprocess
 uses direct unittest cleanup rather than relying on pytest teardown. GC stays

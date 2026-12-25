@@ -187,7 +187,8 @@ def test_many_components_append_without_averaging_across_components(shielded):
     for component in range(50):
         part = two_triangles()
         part.cell_data["stl_index"] = [component, component]
-        part.cell_data["shielded"] = [0, int(shielded)]
+        if shielded:
+            part.cell_data["shielded"] = [0, 1]
         part.cell_data["cp"] = [2.0 * component, 2.0 * component + 1]
         parts.append(part)
     # All components coincide deliberately: appending must never merge points.
@@ -213,7 +214,7 @@ def test_many_components_append_without_averaging_across_components(shielded):
                         ]
                     ),
                 )
-            assert masked == bool(mesh.cell_data["shielded"][source_cell])
+            assert masked == (shielded and source_cell % 2 == 1)
 
 
 def test_nonzero_shield_values_share_one_interpolation_group():
