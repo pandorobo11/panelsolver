@@ -6,6 +6,15 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- Fix the GUI case table not taking keyboard focus. Previously (v0.1.0 and
+  v0.2.0rc1), a side effect of the pinned **Case ID** column kept clicks from
+  focusing the table, so arrow keys did nothing and Tab skipped it. Clicking
+  the table now focuses it: **Up**/**Down** move the selected row,
+  **Shift+Up**/**Shift+Down** extend the selection (updating which cases will
+  run, the same as clicking), and clicked selections use the normal active
+  selection color instead of the paler inactive color. **Tab** now moves into
+  the table and out to the next control without changing the selection.
+
 - Require PySide6 6.12.1 or newer (`pyside6>=6.12.1,<7`) on macOS instead of
   pinning 6.9.0, resolving the macOS GUI crash during accessibility inspection
   (#284; Qt 6.12.1 fixes QTBUG-149612 and includes the QTBUG-134784 fix).
@@ -18,8 +27,7 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 - Fix the GUI freezing at startup with PySide6 6.12.1, which a new installation
   on Windows or Linux can select. The pinned **Case ID** column no longer uses a
-  Qt focus proxy, which made PySide 6.12.1 loop forever. The appearance and
-  behavior of the case table are unchanged.
+  Qt focus proxy, which made PySide 6.12.1 loop forever.
 
 - Fix `--output` (CLI) and the Save Results path (GUI) overwriting the STL file
   of a case that was not selected for the run. Only the selected cases' STL

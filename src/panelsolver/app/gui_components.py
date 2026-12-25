@@ -381,9 +381,10 @@ class FrozenCaseTable(QtWidgets.QTableWidget):
         self.frozen.setEditTriggers(
             QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
         )
-        # Neither view takes focus from a click or Tab; setFocus() still works.
-        for table in (self, self.frozen):
-            table.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        # A click on the pinned view focuses this table, its parent.
+        self.frozen.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        # Tab leaves the table; by default it would step through every cell.
+        self.setTabKeyNavigation(False)
         self.frozen.setAlternatingRowColors(True)
         self.frozen.verticalHeader().hide()
         self.frozen.setHorizontalScrollBarPolicy(

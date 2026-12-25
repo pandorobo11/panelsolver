@@ -236,6 +236,38 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         self.assertFalse(table.hasFocus())
         self.assertEqual((False, False, False), states(1))
 
+    def test_clicked_case_table_takes_arrow_keys_and_tab_leaves_it(self):
+        panel = self.panel()
+        panel.load_input_file("/tmp/keyboard.csv")
+        panel.show()
+        panel.activateWindow()
+        self.app.processEvents()
+        table = panel.case_table
+        for view, column in ((table.frozen, 0), (table, 1)):
+            with self.subTest(pinned=view is table.frozen):
+                panel.btn_pick_input.setFocus()
+                index = table.model().index(0, column)
+                QtTest.QTest.mouseClick(
+                    view.viewport(),
+                    QtCore.Qt.MouseButton.LeftButton,
+                    pos=view.visualRect(index).center(),
+                )
+                self.assertIs(table, self.app.focusWidget())
+                first = panel.selected_case_rows()
+                QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Down)
+                self.assertEqual(1, table.currentRow())
+                self.assertEqual(1, len(panel.selected_case_rows()))
+                self.assertNotEqual(first, panel.selected_case_rows())
+
+        # Passing through the table with Tab must not change the run scope.
+        table.clearSelection()
+        panel.btn_reload_input.setFocus()
+        QtTest.QTest.keyClick(panel.btn_reload_input, QtCore.Qt.Key.Key_Tab)
+        self.assertIs(table, self.app.focusWidget())
+        QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Tab)
+        self.assertFalse(table.hasFocus())
+        self.assertEqual([], panel.selected_case_rows())
+
     def test_frozen_cells_align_in_both_themes_after_resize_and_scroll(self):
         previous = self.app.styleSheet()
         rows = tuple(
