@@ -248,7 +248,9 @@ jobs:
           --manifest dist/manifest.json --dist-dir dist
           --expected-commit "${{ github.sha }}"
 
+      # This job takes the newest dependencies, so a bad release can hang it.
       - name: Install exact wheel with dependencies into an empty environment
+        timeout-minutes: 5
         shell: bash
         run: |
           CLEAN_VENV="${RUNNER_TEMP}/panelsolver-clean"

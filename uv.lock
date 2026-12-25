@@ -1067,7 +1067,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "openpyxl" },
     { name = "pandas" },
-    { name = "pyside6", marker = "sys_platform != 'darwin'", specifier = ">=6.9.3,<7" },
+    { name = "pyside6", marker = "sys_platform != 'darwin'", specifier = ">=6.9.3,!=6.12.1,<7" },
     { name = "pyside6", marker = "sys_platform == 'darwin'", specifier = "==6.9.0" },
     { name = "pyvista", specifier = ">=0.47" },
     { name = "pyvistaqt", specifier = ">=0.12" },
