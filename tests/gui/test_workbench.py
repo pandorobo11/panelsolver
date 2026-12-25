@@ -203,6 +203,39 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         self.assertGreater(table.verticalScrollBar().value(), 0)
         panel.close()
 
+    def test_pinned_view_follows_table_focus_without_a_focus_proxy(self):
+        panel = self.panel()
+        panel.load_input_file("/tmp/focus.csv")
+        panel.show()
+        panel.activateWindow()
+        self.app.processEvents()
+        table = panel.case_table
+        table.setCurrentCell(1, 0)
+        # A proxy to the parent is an ownership cycle that hangs PySide 6.12.1.
+        self.assertIsNone(table.frozen.focusProxy())
+
+        flag = QtWidgets.QStyle.StateFlag
+        delegate = table.frozen.itemDelegate()
+
+        def states(row):
+            view_option = QtWidgets.QStyleOptionViewItem()
+            table.frozen.initViewItemOption(view_option)
+            cell_option = QtWidgets.QStyleOptionViewItem(view_option)
+            delegate.initStyleOption(cell_option, table.model().index(row, 0))
+            return (
+                bool(view_option.state & flag.State_Active),
+                bool(cell_option.state & flag.State_Active),
+                bool(cell_option.state & flag.State_HasFocus),
+            )
+
+        table.frozen.setFocus()
+        self.assertIs(table, self.app.focusWidget())
+        self.assertEqual((True, True, True), states(1))
+        self.assertEqual((True, True, False), states(0))
+        table.clearFocus()
+        self.assertFalse(table.hasFocus())
+        self.assertEqual((False, False, False), states(1))
+
     def test_frozen_cells_align_in_both_themes_after_resize_and_scroll(self):
         previous = self.app.styleSheet()
         rows = tuple(

@@ -19,9 +19,7 @@ dependencies = [
   "pandas",
   # QTBUG-149612: newer Cocoa table accessibility can delete live interfaces.
   "pyside6==6.9.0; sys_platform == 'darwin'",
-  # Qt 6.12.1 loops forever when a view whose focus proxy is its parent is raised
-  # or has a child hidden, so the GUI freezes at startup.
-  "pyside6>=6.9.3,<7,!=6.12.1; sys_platform != 'darwin'",
+  "pyside6>=6.9.3,<7; sys_platform != 'darwin'",
   "pyvista>=0.47",
   "pyvistaqt>=0.12",
   "rich>=15,<16",

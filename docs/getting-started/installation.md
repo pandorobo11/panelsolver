@@ -13,8 +13,8 @@ or newer, so `pip` stops with a dependency error on those versions. Keep the
 installed PySide6 version. It still has one
 [known macOS accessibility issue](../guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
 
-Windows and Linux use the current Qt 6 releases, except PySide6 6.12.1, which
-freezes the GUI at startup. They have no extra Python version limit.
+Windows and Linux use the current Qt 6 releases and have no extra Python
+version limit.
 
 ## Install a wheel
 

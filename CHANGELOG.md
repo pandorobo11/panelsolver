@@ -6,11 +6,10 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
-- Do not install PySide6 6.12.1 on Windows and Linux. With that version the GUI
-  freezes at startup on Linux because of a Qt regression; 6.12.0 and earlier
-  supported versions are not affected. If you already have it, reinstall with
-  `pip install "pyside6==6.12.0"`. Numerical results and output files are
-  unchanged.
+- Fix the GUI freezing at startup with PySide6 6.12.1, which a new installation
+  on Windows or Linux can select. The pinned **Case ID** column no longer uses a
+  Qt focus proxy, which made PySide 6.12.1 loop forever. The appearance and
+  behavior of the case table are unchanged. macOS keeps PySide6/Qt 6.9.0.
 
 - Fix `--output` (CLI) and the Save Results path (GUI) overwriting the STL file
   of a case that was not selected for the run. Only the selected cases' STL
