@@ -199,7 +199,6 @@ class ReleaseToolTests(unittest.TestCase):
             "searchindex.js": b"index",
             "methods/fmf.html": b"fmf",
             "methods/hypersonic.html": b"hypersonic",
-            "_static/panelsolver-docs.js": b"project script\n",
             "_static/panelsolver-docs.css": b"project styles\n",
             "LICENSE": b"license\n",
             "THIRD_PARTY_NOTICES.md": (
@@ -455,41 +454,26 @@ class ReleaseToolTests(unittest.TestCase):
         verify_offline_documentation_licenses(members, payloads.__getitem__)
         with self.assertRaisesRegex(RuntimeError, "missing audited theme assets"):
             verify_offline_documentation_licenses(
-                members - {"_static/css/theme.css"}, payloads.__getitem__
+                members - {"_static/styles/pydata-sphinx-theme.css"},
+                payloads.__getitem__,
             )
 
-    def test_adapted_assets_and_polyfill_have_complete_license_mapping(self) -> None:
-        css_licenses = set(_DOCS_THEME_ASSET_LICENSES["_static/css/theme.css"])
-        js_licenses = set(_DOCS_THEME_ASSET_LICENSES["_static/js/theme.js"])
-        self.assertIn("SPHINX-RTD-THEME-3.1.1-MIT.txt", css_licenses)
-        self.assertIn("SPHINX-RTD-THEME-3.1.1-MIT.txt", js_licenses)
-        polyfill_license = "REQUESTANIMATIONFRAME-POLYFILL-MIT.txt"
-        self.assertIn(polyfill_license, js_licenses)
-        self.assertIn(polyfill_license, _DOCS_REQUIRED_LICENSES)
-        self.assertNotIn(
-            "_static/panelsolver-docs.js",
-            _DOCS_THEME_ASSET_LICENSES,
-        )
-        self.assertNotIn(
-            "_static/panelsolver-docs.js",
-            _DOCS_THEME_ASSET_SHA256,
-        )
-        self.assertNotIn(
-            "_static/panelsolver-docs.css",
-            _DOCS_THEME_ASSET_LICENSES,
-        )
-        self.assertTrue(
-            {
-                "requestAnimationFrame polyfill",
-                "Erik Möller",
-                "Paul Irish",
-                "Tino Zijdel",
-            }.issubset(_DOCS_NOTICE_MARKERS)
-        )
+    def test_bundled_libraries_have_complete_license_mapping(self) -> None:
+        for asset, licenses in {
+            "styles/pydata-sphinx-theme.css": {"PYDATA", "BOOTSTRAP", "FONT"},
+            "scripts/bootstrap.js": {"BOOTSTRAP", "POPPER", "WEBPACK"},
+            "scripts/pydata-sphinx-theme.js": {"PYDATA", "COMPARE"},
+            "scripts/fontawesome.js": {"FONT", "PYDATA"},
+            "pygments.css": {"PYGMENTS", "ACCESSIBLE", "PYDATA"},
+        }.items():
+            mapped = _DOCS_THEME_ASSET_LICENSES[f"_static/{asset}"]
+            self.assertTrue(licenses <= {name.split("-")[0] for name in mapped})
+        self.assertNotIn("_static/panelsolver-docs.css", _DOCS_THEME_ASSET_LICENSES)
+        self.assertNotIn("_static/panelsolver-docs.css", _DOCS_THEME_ASSET_SHA256)
 
     def test_changed_audited_asset_fails_hash_gate(self) -> None:
         members, payloads = self.audited_docs_payloads()
-        asset = "_static/css/theme.css"
+        asset = "_static/styles/pydata-sphinx-theme.css"
         payloads[asset] += b"\nchanged after audit\n"
         with self.assertRaisesRegex(RuntimeError, "changed since the license audit"):
             verify_offline_documentation_licenses(members, payloads.__getitem__)

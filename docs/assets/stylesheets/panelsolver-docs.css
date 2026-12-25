@@ -1,22 +1,17 @@
-/* Panel Solver-owned correction for tables inside the RTD scroll wrapper. */
-.wy-table-responsive {
-  width: 100%;
-}
-
-.wy-table-responsive > table.docutils {
-  min-width: max-content;
-  width: 100%;
-}
-
-/* Keep long pre-rendered block MathML inside the article on narrow screens. */
-.rst-content math[display="block"] {
+/* Keep long equations and tables scrollable within the article. */
+.bd-article math[display="block"],
+.pst-scrollable-table-container {
   display: block;
   max-width: 100%;
   overflow-x: auto;
 }
 
-/* Long inline file names can exceed a phone viewport. */
-.rst-content code.literal .pre {
+.bd-article code.literal .pre {
   white-space: inherit;
   overflow-wrap: anywhere;
+}
+
+/* The supplied plots have dark labels on transparent backgrounds. */
+.bd-article img[src$=".svg"] {
+  background-color: white;
 }

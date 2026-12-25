@@ -17,8 +17,8 @@ from typing import Self
 _AUDITED_DOCUMENTATION_BUILD_DEPENDENCIES = (
     ("sphinx", "Sphinx", "9.1.1"),
     ("myst-parser", "MyST", "5.2.1"),
-    ("sphinx-rtd-theme", "Sphinx RTD Theme", "3.1.1"),
-    ("sphinxcontrib-jquery", "sphinxcontrib-jquery", "4.1"),
+    ("pydata-sphinx-theme", "PyData Sphinx Theme", "0.25.0"),
+    ("accessible-pygments", "accessible-pygments", "0.0.5"),
     ("pygments", "Pygments", "2.20.0"),
     ("latex2mathml", "latex2mathml", "3.81.0"),
 )
@@ -82,15 +82,23 @@ def build_documentation_site(project_root: Path, site_dir: Path) -> None:
         )
         if result.returncode or not (staged_site / "index.html").is_file():
             raise RuntimeError(f"Sphinx documentation build failed:\n{result.stdout}")
-        # The theme also distributes unused hosted-version and badge widgets.
+        # The search runtime embeds both stemmers in language_data.js.
         for name in (
             ".buildinfo",
             "objects.inv",
-            "_static/js/versions.js",
-            "_static/js/badge_only.js",
-            "_static/css/badge_only.css",
+            "_static/webpack-macros.html",
+            "_static/file.png",
+            "_static/base-stemmer.js",
+            "_static/english-stemmer.js",
         ):
             (staged_site / name).unlink(missing_ok=True)
+        # Remove development maps and their trailing directives together.
+        for source_map in (staged_site / "_static").rglob("*.map"):
+            asset = source_map.with_suffix("")
+            data = asset.read_bytes()
+            marker = b"//#" if asset.suffix == ".js" else b"/*#"
+            asset.write_bytes(data.split(marker + b" sourceMappingURL=")[0])
+            source_map.unlink()
         # Sphinx writes templates and the Pygments stylesheet in native text
         # mode. Keep their audited bytes identical on Windows and Unix.
         for name in (

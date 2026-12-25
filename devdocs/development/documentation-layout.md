@@ -1,6 +1,8 @@
 # User documentation layout
 
 The hidden Sphinx toctrees in `docs/index.md` own the page inventory.
+The PyData sidebar renders all five sections through
+`docs/_templates/site-navigation.html`. Check both color modes over `file://`.
 Each section's canonical
 pages live directly in its corresponding directory; `docs/index.md` is the home
 page. Keep navigation labels and page headings independent of file placement.

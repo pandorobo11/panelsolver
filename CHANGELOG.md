@@ -6,7 +6,7 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
-- The offline manual now has full-text search and keeps nearly the same look.
+- The offline manual has a new look with dark mode and full-text search.
 
 - Fix Shift+click selecting the wrong cases in the GUI case table. After a click
   in any other column, Shift+click in the pinned **Case ID** column extended the

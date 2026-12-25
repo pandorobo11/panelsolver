@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import tempfile
@@ -43,35 +42,6 @@ def _source_math_counts(markdown: str) -> Counter[str]:
     assert delimiters % 2 == 0, "Unpaired inline math delimiter"
     counts["inline"] = delimiters // 2
     return counts
-
-
-_NAVIGATION_ENVIRONMENT = """
-var timers = [];
-var handlers = {};
-var window = {
-  location: {hash: '#current'},
-  setTimeout: function (callback) { timers.push(callback); },
-  SphinxRtdTheme: {Navigation: {
-    linkScroll: false,
-    win: {
-      off: function (name) { delete handlers[name]; return this; },
-      one: function (name, callback) { handlers[name] = callback; return this; }
-    }
-  }}
-};
-function fireHashChange() {
-  Object.keys(handlers).forEach(function (name) {
-    if (name.split('.')[0] === 'hashchange') {
-      var callback = handlers[name];
-      delete handlers[name];
-      callback();
-    }
-  });
-}
-function flushTimers() {
-  timers.splice(0).forEach(function (callback) { callback(); });
-}
-"""
 
 
 class _ResourceParser(HTMLParser):
@@ -148,7 +118,7 @@ class DocumentationSiteTests(unittest.TestCase):
 
     def test_offline_search_uses_local_index_without_fetching_results(self) -> None:
         search = (self.site / "search.html").read_text(encoding="utf-8")
-        self.assertIn('Search.loadIndex("searchindex.js")', search)
+        self.assertIn('src="searchindex.js"', search)
         self.assertTrue((self.site / "searchindex.js").is_file())
         options = (self.site / "_static/documentation_options.js").read_text(
             encoding="utf-8"
@@ -179,9 +149,10 @@ class DocumentationSiteTests(unittest.TestCase):
             root = Path(temporary)
             (root / "docs").mkdir()
             (root / "src").mkdir()
+            shutil.copytree(ROOT / "docs/_templates", root / "docs/_templates")
             for path in ("docs/conf.py", "src/panelsolver_docs_math.py"):
                 shutil.copyfile(ROOT / path, root / path)
-            for folder in ("stylesheets", "javascripts"):
+            for folder in ("stylesheets",):
                 path = Path("docs/assets") / folder
                 shutil.copytree(ROOT / path, root / path)
             site = root / "site"
@@ -263,7 +234,7 @@ class DocumentationSiteTests(unittest.TestCase):
                     referenced.add(target.resolve())
             for required in (
                 "_static/panelsolver-docs.css",
-                "_static/panelsolver-docs.js",
+                "_static/styles/pydata-sphinx-theme.css",
             ):
                 self.assertIn((self.site / required).resolve(), referenced, str(html))
         for css in self.site.rglob("*.css"):
@@ -278,47 +249,6 @@ class DocumentationSiteTests(unittest.TestCase):
                     self.assertEqual("", split.scheme)
                     self.assertEqual("", split.netloc)
                     self.assertTrue((css.parent / unquote(split.path)).is_file())
-
-    def assert_navigation_unlocks_at_the_right_time(self, javascript: str) -> None:
-        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6 import QtQml, QtWidgets
-
-        # Keep a QApplication, rather than QCoreApplication, so GUI tests can reuse it.
-        self.__class__.app = (
-            QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-        )
-        for changed_hash in (True, False):
-            with self.subTest(changed_hash=changed_hash):
-                engine = QtQml.QJSEngine()
-
-                def evaluate(source, current_engine=engine):
-                    value = current_engine.evaluate(source)
-                    self.assertFalse(value.isError(), value.toString())
-                    return value.toVariant()
-
-                evaluate(_NAVIGATION_ENVIRONMENT)
-                evaluate(javascript)
-                evaluate("window.SphinxRtdTheme.Navigation.hashChange()")
-                self.assertTrue(evaluate("window.SphinxRtdTheme.Navigation.linkScroll"))
-                if changed_hash:
-                    evaluate("window.location.hash = '#next'")
-                evaluate("flushTimers()")
-                self.assertEqual(
-                    changed_hash,
-                    evaluate("window.SphinxRtdTheme.Navigation.linkScroll"),
-                )
-                if changed_hash:
-                    evaluate("fireHashChange()")
-                    self.assertFalse(
-                        evaluate("window.SphinxRtdTheme.Navigation.linkScroll")
-                    )
-                self.assertEqual(0, evaluate("Object.keys(handlers).length"))
-
-    def test_project_javascript_releases_link_scroll_on_hash_change(self) -> None:
-        javascript = (self.site / "_static/panelsolver-docs.js").read_text(
-            encoding="utf-8"
-        )
-        self.assert_navigation_unlocks_at_the_right_time(javascript)
 
     def test_internal_links_resolve_from_file_urls(self) -> None:
         parsed: dict[Path, _ResourceParser] = {}

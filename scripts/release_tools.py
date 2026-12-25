@@ -41,64 +41,10 @@ _DOCS_SCREENSHOTS = frozenset(
         "_images/gui-result.png",
     }
 )
-_RTD_CSS_LICENSES = (
-    "SPHINX-RTD-THEME-3.1.1-MIT.txt",
-    "WYRM-1.0.9-MIT.txt",
-    "BOURBON-4.3.4-MIT.txt",
-    "BOURBON-NEAT-1.9.1-MIT.txt",
-    "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    "LATO-3.0.0-OFL-1.1.txt",
-    "ROBOTO-SLAB-0.10.0-APACHE-2.0.txt",
-)
 _DOCS_THEME_ASSET_LICENSES = {
-    "_static/css/fonts/Roboto-Slab-Bold.woff": ("ROBOTO-SLAB-0.10.0-APACHE-2.0.txt",),
-    "_static/css/fonts/Roboto-Slab-Bold.woff2": ("ROBOTO-SLAB-0.10.0-APACHE-2.0.txt",),
-    "_static/css/fonts/Roboto-Slab-Regular.woff": (
-        "ROBOTO-SLAB-0.10.0-APACHE-2.0.txt",
-    ),
-    "_static/css/fonts/Roboto-Slab-Regular.woff2": (
-        "ROBOTO-SLAB-0.10.0-APACHE-2.0.txt",
-    ),
-    "_static/css/fonts/fontawesome-webfont.eot": (
-        "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    ),
-    "_static/css/fonts/fontawesome-webfont.svg": (
-        "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    ),
-    "_static/css/fonts/fontawesome-webfont.ttf": (
-        "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    ),
-    "_static/css/fonts/fontawesome-webfont.woff": (
-        "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    ),
-    "_static/css/fonts/fontawesome-webfont.woff2": (
-        "FONT-AWESOME-4.7.0-MIT-AND-OFL-1.1.txt",
-    ),
-    "_static/css/fonts/lato-bold-italic.woff": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-bold-italic.woff2": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-bold.woff": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-bold.woff2": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-normal-italic.woff": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-normal-italic.woff2": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-normal.woff": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/fonts/lato-normal.woff2": ("LATO-3.0.0-OFL-1.1.txt",),
-    "_static/css/theme.css": _RTD_CSS_LICENSES,
-    "_static/jquery.js": ("JQUERY-3.6.0-MIT.txt",),
-    "_static/js/theme.js": (
-        "SPHINX-RTD-THEME-3.1.1-MIT.txt",
-        "WEBPACK-4.46.0-MIT.txt",
-        "REQUESTANIMATIONFRAME-POLYFILL-MIT.txt",
-    ),
-    "_static/_sphinx_javascript_frameworks_compat.js": (
-        "SPHINX-9.1.1-BSD-2-CLAUSE.txt",
-        "SPHINXCONTRIB-JQUERY-4.1-0BSD.txt",
-    ),
-    "_static/base-stemmer.js": ("SNOWBALL-3.0.1-BSD-3-CLAUSE.txt",),
     "_static/basic.css": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/doctools.js": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/documentation_options.js": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
-    "_static/english-stemmer.js": ("SNOWBALL-3.0.1-BSD-3-CLAUSE.txt",),
-    "_static/file.png": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/language_data.js": (
         "SPHINX-9.1.1-BSD-2-CLAUSE.txt",
         "SNOWBALL-3.0.1-BSD-3-CLAUSE.txt",
@@ -106,46 +52,70 @@ _DOCS_THEME_ASSET_LICENSES = {
     "_static/minus.png": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/plus.png": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/pygments.css": (
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+        "ACCESSIBLE-PYGMENTS-0.0.5-BSD-3-CLAUSE.txt",
         "PYGMENTS-2.20.0-BSD-2-CLAUSE.txt",
         "SPHINX-9.1.1-BSD-2-CLAUSE.txt",
     ),
+    "_static/scripts/bootstrap.js": (
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+        "BOOTSTRAP-5.3.3-MIT.txt",
+        "POPPER-2.11.8-MIT.txt",
+        "WEBPACK-5.105.1-MIT.txt",
+    ),
+    "_static/scripts/bootstrap.js.LICENSE.txt": ("BOOTSTRAP-5.3.3-MIT.txt",),
+    "_static/scripts/fontawesome.js": (
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+    ),
+    "_static/scripts/fontawesome.js.LICENSE.txt": (
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+    ),
+    "_static/scripts/pydata-sphinx-theme.js": (
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+        "COMPARE-VERSIONS-5.0.3-MIT.txt",
+    ),
     "_static/searchtools.js": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
     "_static/sphinx_highlight.js": ("SPHINX-9.1.1-BSD-2-CLAUSE.txt",),
+    "_static/styles/pydata-sphinx-theme.css": (
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+        "BOOTSTRAP-5.3.3-MIT.txt",
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+    ),
+    "_static/styles/theme.css": (
+        "PYDATA-SPHINX-THEME-0.25.0-BSD-3-CLAUSE.txt",
+        "SPHINX-9.1.1-BSD-2-CLAUSE.txt",
+    ),
+    "_static/vendor/fontawesome/webfonts/fa-brands-400.woff2": (
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+    ),
+    "_static/vendor/fontawesome/webfonts/fa-regular-400.woff2": (
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+    ),
+    "_static/vendor/fontawesome/webfonts/fa-solid-900.woff2": (
+        "FONT-AWESOME-7.2.0-AND-SVG-CORE-7.3.1.txt",
+    ),
 }
 _DOCS_THEME_ASSET_SHA256 = {
-    "_static/_sphinx_javascript_frameworks_compat.js": "480a2c7377252c14a11bca4d3a49dfa16ea540a998fa637fae0189aee1b89113",
-    "_static/base-stemmer.js": "eb67bedbfa264bd8a2201ebe07c861abbcbc56d7eaa28c53ff8b84f65ccd450f",
     "_static/basic.css": "656ff1bacd6f260fc7d71b97f9c2f1fcbf692dc84bf469cd952034efcb9eefed",
-    "_static/css/fonts/Roboto-Slab-Bold.woff": "9fec87cadbe2413b255f1ec577573a83f1ca2e1c37aa023dbebcd3a7b864636a",
-    "_static/css/fonts/Roboto-Slab-Bold.woff2": "1a0c024dd1a267c52d5575469ffe8570d1e84164de7d393cf3414bafd17d7a0c",
-    "_static/css/fonts/Roboto-Slab-Regular.woff": "9f32630e2c0c5135bf1e86e36cb65b3932e4410644235bc2bd995e9c7f6ff117",
-    "_static/css/fonts/Roboto-Slab-Regular.woff2": "874e42222856d7af03b3f438d21d923a4280d47fe67c48510e2174a1579795ef",
-    "_static/css/fonts/fontawesome-webfont.eot": "7bfcab6db99d5cfbf1705ca0536ddc78585432cc5fa41bbd7ad0f009033b2979",
-    "_static/css/fonts/fontawesome-webfont.svg": "ad6157926c1622ba4e1d03d478f1541368524bfc46f51e42fe0d945f7ef323e4",
-    "_static/css/fonts/fontawesome-webfont.ttf": "aa58f33f239a0fb02f5c7a6c45c043d7a9ac9a093335806694ecd6d4edc0d6a8",
-    "_static/css/fonts/fontawesome-webfont.woff": "ba0c59deb5450f5cb41b3f93609ee2d0d995415877ddfa223e8a8a7533474f07",
-    "_static/css/fonts/fontawesome-webfont.woff2": "2adefcbc041e7d18fcf2d417879dc5a09997aa64d675b7a3c4b6ce33da13f3fe",
-    "_static/css/fonts/lato-bold-italic.woff": "980c8592e5488df256192c999e92db8fd302db8cd8909b7fa266a684e37e45f8",
-    "_static/css/fonts/lato-bold-italic.woff2": "c0916a33340d063f7b05679e08031e729d1888444706f04804705da5966d895d",
-    "_static/css/fonts/lato-bold.woff": "0e56b17d142eb366c8007031d14e34da48c70b4a9d9a0ca492e696a7bae45e1e",
-    "_static/css/fonts/lato-bold.woff2": "ae88fc0d7a961832f809527d30bd3983a6866d42f66a56ade23f543681594db6",
-    "_static/css/fonts/lato-normal-italic.woff": "26318a1467a5e5caf10b04cfa942d079632560cd7a29cec565fd1dc9f7ec5081",
-    "_static/css/fonts/lato-normal-italic.woff2": "4465765f2f6eddcdad34ffd7cab559e56bc0e75e45e192f85e9562b0771481dc",
-    "_static/css/fonts/lato-normal.woff": "5b9025dda4d7688e3311b0c17eddc501133b807def33effaef6593843cf5416e",
-    "_static/css/fonts/lato-normal.woff2": "983b0caf336e8542214fc17019a4fc5e0360864b92806ca14d55c1fc1c2c5a0f",
-    "_static/css/theme.css": "17c556bc5f2b93a5fb4aa22a2706da52076f6d73f8ef4a6e1673dd4132a2ad68",
     "_static/doctools.js": "6b2524c2723cc6e06cbf056e0b2861d50ba8fdd082ece13378bfb45d7a090528",
     "_static/documentation_options.js": "5add9c41f9118ad5712efdde10fbb932d8ea5a75ba1a29b44053f53b40714547",
-    "_static/english-stemmer.js": "1f995807fde5a820390fb9046e4813a7eb8f20a4684650f14fbdeb4c2ad7ffc5",
-    "_static/file.png": "5c4bc9a16aebf38c4b950f59b8e501ca36495328cb9eb622218bce9064a35e3e",
-    "_static/jquery.js": "ff1523fb7389539c84c65aba19260648793bb4f5e29329d2ee8804bc37a3fe6e",
-    "_static/js/theme.js": "536ad2d746e944c5570cc15badaeccc3c0582a1b66e45511fe4edce32b6da510",
     "_static/language_data.js": "af1c48fc5b0e0e9423cac068d55cdf22f541648709ae4b9190ee8aa9c2b08150",
     "_static/minus.png": "47e7fc50db3699f1ca41ce9a2ffa202c00c5d1d5180c55f62ba859b1bd6cc008",
     "_static/plus.png": "54115199b96a130cba02147c47c0deb43dcc9b9f08b5162bba8642b34980ac63",
-    "_static/pygments.css": "1391123c90891f96f975870647f0b2c364fbfda7cd9e9b02bbd84f2077608034",
+    "_static/pygments.css": "66f472fe9022ecdf197c5abc2b437f123c349c85f8741219a42963c77eb14920",
+    "_static/scripts/bootstrap.js": "28bfb736e414376f806404c9c281400ef9a7d974da83b75cda4e152ffb2c9fc2",
+    "_static/scripts/bootstrap.js.LICENSE.txt": "01968560a6c92babbff91a176a5d4d930ca1ea2e3fde3ff20d191ddd939e654d",
+    "_static/scripts/fontawesome.js": "45440603a842a58b590c6d1f2bfa32fc114e4a0a664115e0cd4dd2f23d746224",
+    "_static/scripts/fontawesome.js.LICENSE.txt": "722552f921a5b7a89f5b104d7c12f57fa082c25722b7e1056ed7e0a2ae2d9bd8",
+    "_static/scripts/pydata-sphinx-theme.js": "151189951029865cdfcc6c28368917b586b7f5e818277cef5879152acdbc0ee5",
     "_static/searchtools.js": "954625d140412a9d3d954d67e2e3aec8f8bd18018cf7600b894298fb157c7780",
     "_static/sphinx_highlight.js": "c551409f6bae30d602d5b47676696803554e7ceaa458c1c6eb8367b9d2c4dd31",
+    "_static/styles/pydata-sphinx-theme.css": "1b57de0d8147872e219031e21746c523546d28ac01e0c2a04f7b0ca6a9a498f2",
+    "_static/styles/theme.css": "c5ad46e4d126fbddecf0ece57fc8345279fac39110306ac7e643f0d4505423f7",
+    "_static/vendor/fontawesome/webfonts/fa-brands-400.woff2": "70c632ba73c7ad942141bb2f56994b8eddf0a284c01aab9f21e0cd10021530c4",
+    "_static/vendor/fontawesome/webfonts/fa-regular-400.woff2": "81aaa8342d90df0a3c0b87655e2c31a71941f0dd351fb9fb1ca5d692e744f6d0",
+    "_static/vendor/fontawesome/webfonts/fa-solid-900.woff2": "ff58a6b0a01dbce082458f6e5a58719df4e80e0c2b50f744bb5871e21eca6878",
 }
 _DOCS_REQUIRED_LICENSES = frozenset(
     license_name
@@ -156,20 +126,14 @@ _DOCS_NOTICE_MARKERS = (
     "Sphinx 9.1.1",
     "Pygments 2.20.0",
     "Snowball 3.0.1",
-    "sphinxcontrib-jquery 4.1",
-    "Sphinx RTD Theme 3.1.1",
-    "Wyrm 1.0.9",
-    "Bourbon 4.3.4",
-    "Bourbon Neat 1.9.1",
-    "Font Awesome 4.7.0",
-    "Lato 3.0.0",
-    "Roboto fontface 0.10.0",
-    "jQuery 3.6.0",
-    "webpack 4.46.0",
-    "requestAnimationFrame polyfill",
-    "Erik Möller",
-    "Paul Irish",
-    "Tino Zijdel",
+    "PyData Sphinx Theme 0.25.0",
+    "accessible-pygments 0.0.5",
+    "Bootstrap 5.3.3",
+    "Popper 2.11.8",
+    "Font Awesome Free 7.2.0",
+    "Font Awesome SVG Core 7.3.1",
+    "compare-versions 5.0.3",
+    "webpack 5.105.1",
 )
 
 
@@ -336,7 +300,7 @@ def verify_offline_documentation_licenses(
     theme_prefixes = ("_static/", "css/", "img/", "js/", "webfonts/")
     actual_assets = {
         name for name in member_names if name.startswith(theme_prefixes)
-    } - {"_static/panelsolver-docs.css", "_static/panelsolver-docs.js"}
+    } - {"_static/panelsolver-docs.css"}
     expected_assets = set(_DOCS_THEME_ASSET_LICENSES)
     missing_assets = expected_assets - actual_assets
     unknown_assets = actual_assets - expected_assets
@@ -473,7 +437,6 @@ def _verify_release_zip(kind: str, archive_path: Path) -> None:
                 "search.html",
                 "searchindex.js",
                 "_static/panelsolver-docs.css",
-                "_static/panelsolver-docs.js",
                 "methods/hypersonic.html",
                 "LICENSE",
                 "THIRD_PARTY_NOTICES.md",
@@ -906,7 +869,6 @@ def verify_wheel_contents(repository: Path, wheel: Path) -> None:
             "panelsolver/_docs_site/search.html",
             "panelsolver/_docs_site/searchindex.js",
             "panelsolver/_docs_site/_static/panelsolver-docs.css",
-            "panelsolver/_docs_site/_static/panelsolver-docs.js",
             "panelsolver/_docs_site/methods/hypersonic.html",
             "panelsolver/_docs_site/LICENSE",
             "panelsolver/_docs_site/THIRD_PARTY_NOTICES.md",
@@ -986,7 +948,14 @@ def verify_wheel_contents(repository: Path, wheel: Path) -> None:
     ):
         raise RuntimeError("wheel METADATA has no required repository URL")
     runtime_requirements = metadata.get_all("Requires-Dist", [])
-    build_only = ("sphinx", "myst-parser", "pygments", "latex2mathml")
+    build_only = (
+        "sphinx",
+        "myst-parser",
+        "pygments",
+        "latex2mathml",
+        "pydata-sphinx-theme",
+        "accessible-pygments",
+    )
     if any(
         canonical_distribution_name(requirement.split(maxsplit=1)[0]).startswith(name)
         for requirement in runtime_requirements

@@ -757,7 +757,14 @@ def main(argv: list[str] | None = None) -> int:
         raise RuntimeError("installed wheel still requires removed xlrd dependency")
     if any(
         requirement.casefold().startswith(
-            ("sphinx", "myst-parser", "pygments", "latex2mathml")
+            (
+                "sphinx",
+                "myst-parser",
+                "pygments",
+                "latex2mathml",
+                "pydata-sphinx-theme",
+                "accessible-pygments",
+            )
         )
         for requirement in requirements
     ):

@@ -1,18 +1,6 @@
-requestAnimationFrame polyfill
+The MIT License (MIT)
 
-Upstream sources:
-
-- Sphinx RTD Theme 3.1.1, src/theme.js
-  https://github.com/readthedocs/sphinx_rtd_theme/blob/3.1.1/src/theme.js
-- Paul Irish's requestAnimationFrame polyfill gist
-  https://gist.github.com/paulirish/1579671
-
-Upstream attribution (retained verbatim):
-
-requestAnimationFrame polyfill by Erik Möller. fixes from Paul Irish and Tino Zijdel
-
-The upstream sources identify the license as MIT and provide no separate
-copyright line beyond the attribution above. The applicable MIT license text is:
+Copyright (c) 2015-2021 Ole Michelsen
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
