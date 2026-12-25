@@ -121,8 +121,8 @@ What to look for
   the same camera and color range when comparing the three cases.
 - **Attitude Modes, Flow Modes:** the rows represent the same physical
   condition, so their force and moment coefficients agree within a small
-  numerical tolerance. Other columns—such as ``case_id``, input mode fields,
-  and run timestamps—still differ between rows.
+  numerical tolerance. Other columns, such as ``case_id``, input mode fields,
+  and run timestamps, still differ between rows.
 - **Components:** compare the ``component`` rows against the ``total`` row, and
   check ``component_stl_path`` to identify each part.
 - **Shielding:** compare ``shielded_faces`` and the coefficients between the

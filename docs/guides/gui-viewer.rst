@@ -137,7 +137,7 @@ Use **Smooth colors** in the Display row to see broad patterns across the
 surface, and turn it off to inspect individual panel values and sharp changes.
 Turn off **Show edges** as well for an uninterrupted surface.
 
-Smooth colors only changes the picture—calculated values, output files, and
+Smooth colors only changes the picture: calculated values, output files, and
 automatic color limits are unchanged. Keep these limits in mind:
 
 - Blending can lower peaks and blur sudden changes.
@@ -163,10 +163,9 @@ file. You can change the folder and name. Characters that are not allowed in
 file names are replaced.
 
 **Save Selected Images...** saves one image for each selected case, colored by
-the current scalar. Unlike running calculations—where selecting no rows runs
-all cases—batch image export requires at least one selected row **and** at
-least one existing VTP among the selected rows; otherwise the button is
-disabled. Selected cases whose VTP is missing or does not match the current
+the current scalar. The button is enabled only when at least one row is
+selected **and** at least one of the selected rows has a VTP. (This differs from
+running calculations, where selecting no rows runs all cases.) Selected cases whose VTP is missing or does not match the current
 case settings are skipped and listed in **Diagnostics**. The suggested image
 folder is ``<input folder>/outputs/images``. Existing images are kept: a number
 is added to the new file name instead.

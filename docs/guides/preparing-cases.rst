@@ -52,8 +52,8 @@ normal pointing toward ``-X_stl``. Increasing ``alpha_deg`` tilts the flow
 toward ``+Z_stl``; increasing sideslip in the default ``beta_sin`` mode (near
 zero attitude) tilts the flow toward ``-Y_stl``.
 
-Body axes—used for ``CA``, ``CY``, ``CN``, and the moments—are mapped from STL
-axes by ``(X_body, Y_body, Z_body) = (-X_stl, +Y_stl, -Z_stl)``. See
+Body axes are used for ``CA``, ``CY``, ``CN``, and the moments. They are mapped
+from STL axes by ``(X_body, Y_body, Z_body) = (-X_stl, +Y_stl, -Z_stl)``. See
 :doc:`Coordinate and attitude conventions
 <../methods/coordinate-and-attitude-conventions>` for full definitions.
 
@@ -227,8 +227,8 @@ conventions <../methods/coordinate-and-attitude-conventions>`.
 Validating your table
 ---------------------
 
-Panel Solver validates the **entire case table** when it opens the file—before
-case selection or calculation—and reports the row, case ID, and column of every
+Panel Solver validates the **entire case table** when it opens the file,
+before case selection or calculation, and reports the row, case ID, and column of every
 problem. This includes checking that every ``stl_path`` exists, so a missing
 STL in an unselected row still blocks the run. Mesh loading and triangle checks
 happen when each selected case runs.

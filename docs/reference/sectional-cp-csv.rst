@@ -107,6 +107,6 @@ workers); a plane that is being calculated finishes first.
 
 Running Sectional Cp does not create or update any Summary CSV, sectional load
 CSV, or VTP file. However, overwrite protection covers only the case table,
-sectional definition CSV, and STL files—choose a separate output path (``-o``
+sectional definition CSV, and STL files. Choose a separate output path (``-o``
 or the save dialog) so you do not overwrite an existing Summary CSV, sectional
 load CSV, or VTP file.

@@ -1,10 +1,10 @@
 Sectional loads and Cp
 ======================
 
-Sectional runs postprocess your vehicle along an axis you choose—for example
-along the length or span—without changing your case table. You describe the
-axis and cuts in a separate :doc:`sectional definition CSV
-<../reference/sectional-definitions>`.
+A sectional run shows how loads or panel values are distributed along an axis
+you choose, for example along the length or the span. It uses your case table as
+it is. You describe the axis and the cuts in a separate :doc:`sectional
+definition CSV <../reference/sectional-definitions>`.
 
 Two separate workflows
 ----------------------

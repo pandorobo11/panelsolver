@@ -213,7 +213,7 @@ Sectional runs produce separate CSV files (:doc:`Sectional loads and Cp
 - **Sectional Cp CSV:** filter by ``case_id``, ``section_id``, and
   ``plane_index`` (or ``position_m``). Check ``batch_status`` and
   ``plane_status`` (``ok``, ``warning``, ``empty``, ``failed``). A normal plane
-  has many rows—one straight line segment per crossed panel—with segment
+  has many rows, one straight line segment per crossed panel, with segment
   endpoints ``(x0_stl_m, y0_stl_m, z0_stl_m)`` and ``(x1_stl_m, y1_stl_m,
   z1_stl_m)``. Empty, failed, and all-omitted warning planes have one
   status-only row with blank segment columns. ``position_m`` is the plane's

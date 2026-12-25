@@ -32,8 +32,8 @@ An STL file cannot be found
 - **Cause:** Your case table contains a custom column with the same name as a
   Summary CSV output column (such as ``CD``, ``CL``, ``scope``, or
   ``vtp_path``). The message lists the names. Nothing has been calculated yet.
-- **Fix:** Rename the custom column in your case table—for example, change
-  ``CD`` to ``measured_CD``—and reload the file.
+- **Fix:** Rename the custom column in your case table (for example, change
+  ``CD`` to ``measured_CD``) and reload the file.
 
 ``Mach,Altitude_km: Mode B requires both 'Mach' and 'Altitude_km'.``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -6,7 +6,7 @@ performance: how many panel rays are tested together in one shielding query
 (a *ray batch*), and how many cases are sent together to a parallel worker (a
 *case chunk*).
 
-Normally, leave both unset—the defaults are a good starting point. Change one
+Normally, leave both unset: the defaults are a good starting point. Change one
 variable at a time only when measuring runtime or memory use on a
 representative workload. Set variables in the environment that launches Panel
 Solver; they apply to both the FMF and Hypersonic solvers.

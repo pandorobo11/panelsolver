@@ -149,7 +149,7 @@ FMF resolved-state fields
 -------------------------
 
 These columns record the final FMF flow inputs actually used by the
-calculation—whether you supplied them directly (Mode A) or the solver derived
+calculation, whether you supplied them directly (Mode A) or the solver derived
 them from ``Mach`` and ``Altitude_km`` (Mode B).
 
 .. list-table::
