@@ -25,7 +25,8 @@ use direct unittest cleanup rather than relying on pytest teardown. GC stays
 enabled.
 The normal launcher retains its MainWindow throughout the event loop, and the
 window owns both panels; this fixture fix does not change application ownership
-or the separate native accessibility limitation tracked in issue #284.
+and is separate from the macOS Cocoa table-accessibility checks in
+`test_macos_accessibility.py` (issue #284, resolved by PySide6 6.12.1).
 
 The pinned GUI-visible legacy behavior and known product differences are
 inventoried in `devdocs/history/migration/phase1/BEHAVIORAL_INVENTORY.md` and

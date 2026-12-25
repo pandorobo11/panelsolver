@@ -6,10 +6,20 @@ migration baselines and runtime artifact version semantics are recorded in ADR
 
 ## [Unreleased]
 
+- Require PySide6 6.12.1 or newer (`pyside6>=6.12.1,<7`) on macOS instead of
+  pinning 6.9.0, resolving the macOS GUI crash during accessibility inspection
+  (#284; Qt 6.12.1 fixes QTBUG-149612 and includes the QTBUG-134784 fix).
+  macOS now supports Python 3.12 or newer (including Python 3.14) for the base
+  install, and now requires macOS 14.4 or newer, the minimum for Qt 6.12 (6.9.0
+  supported macOS 12 and 13). `pip` rejects macOS 13 and older but not macOS
+  14.0 to 14.3. On Apple Silicon Macs, the optional `rayaccel` extra still
+  requires Python 3.12 or 3.13 and macOS 15 or newer; without it, the `rtree`
+  backend is used. Windows and Linux remain on `pyside6>=6.9.3,<7`.
+
 - Fix the GUI freezing at startup with PySide6 6.12.1, which a new installation
   on Windows or Linux can select. The pinned **Case ID** column no longer uses a
   Qt focus proxy, which made PySide 6.12.1 loop forever. The appearance and
-  behavior of the case table are unchanged. macOS keeps PySide6/Qt 6.9.0.
+  behavior of the case table are unchanged.
 
 - Fix `--output` (CLI) and the Save Results path (GUI) overwriting the STL file
   of a case that was not selected for the run. Only the selected cases' STL

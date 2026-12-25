@@ -16,15 +16,11 @@ modified Newtonian, tangent-wedge, tangent-cone, or Prandtl–Meyer methods. See
 
 ## Requirements and installation
 
-Python 3.12 or newer is required; **on macOS, use Python 3.12 or 3.13**.
-macOS temporarily uses PySide6/Qt 6.9.0 to avoid QTBUG-149612. This version
-does not support Python 3.14 or newer, so `pip` rejects that combination during
-dependency resolution. Windows/Linux retain the current dependency range
-without this macOS-specific Python upper limit. The macOS pin will be
-reassessed when the upstream Qt fix is available and validated; see the
+Python 3.12 or newer is required. On macOS, version 14.4 or newer is required.
+On Apple Silicon Macs, the optional `rayaccel` extra requires Python 3.12 or
+3.13 and macOS 15 or newer. The v0.2.0rc1 wheel below was built before this
+change and needs Python 3.12 or 3.13 on macOS. See the
 [installation requirements](docs/getting-started/installation.md#requirements).
-The pinned Qt version still has a known
-[macOS accessibility limitation](docs/guides/troubleshooting.md#macos-gui-crashes-during-accessibility-inspection).
 
 To install the Panel Solver v0.2.0rc1 release-candidate wheel:
 
