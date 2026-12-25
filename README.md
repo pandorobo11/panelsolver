@@ -12,7 +12,7 @@ Choose FMF for free-molecular flow with complete diffuse reflection and thermal
 accommodation at the surface. Choose Hypersonic for local, inviscid continuum
 pressure estimates using Newtonian,
 modified Newtonian, tangent-wedge, tangent-cone, or Prandtl–Meyer methods. See
-[Choosing a solver](docs/index.md#choosing-a-solver) for the model limits.
+[Choosing a solver](docs/index.rst) for the model limits.
 
 ## Requirements and installation
 
@@ -20,7 +20,7 @@ Python 3.12 or newer is required. On macOS, version 14.4 or newer is required.
 On Apple Silicon Macs, the optional `rayaccel` extra requires Python 3.12 or
 3.13 and macOS 15 or newer. The v0.2.0rc1 wheel below was built before this
 change and needs Python 3.12 or 3.13 on macOS. See the
-[installation requirements](docs/getting-started/installation.md#requirements).
+[installation requirements](docs/getting-started/installation.rst).
 
 To install the Panel Solver v0.2.0rc1 release-candidate wheel:
 
@@ -47,7 +47,7 @@ python -m pip install ".[rayaccel]"
 ```
 
 The built-in `rtree` backend remains supported. See the
-[installation guide](docs/getting-started/installation.md).
+[installation guide](docs/getting-started/installation.rst).
 
 ## Run
 
@@ -73,8 +73,8 @@ use UTF-8 with BOM (`utf-8-sig`); BOM-less UTF-8 CSV files remain accepted on
 input for compatibility.
 
 Results are written below each example's `outputs/` directory. The
-[quickstart](docs/getting-started/quickstart.md) explains what to inspect and how
-to change and rerun the example. See the [CLI guide](docs/guides/cli.md) for
+[quickstart](docs/getting-started/quickstart.rst) explains what to inspect and how
+to change and rerun the example. See the [CLI guide](docs/guides/cli.rst) for
 command options.
 
 ## Documentation
@@ -84,13 +84,13 @@ Every wheel includes a self-contained offline HTML site. In the GUI, use
 `panelsolver-docs-v<version>.zip`; open its root `index.html` directly with no
 server or network access.
 
-- [Documentation home](docs/index.md) explains how the documentation is organized.
-- Begin with [Installation](docs/getting-started/installation.md) and the
-  [Quickstart](docs/getting-started/quickstart.md).
-- Then use the [Guides](docs/index.md#guides) for everyday tasks, the
-  [Reference](docs/index.md#reference) for exact columns and fields, and
-  [Methods](docs/index.md#methods) for the equations behind the results.
-- Review the [compatibility and versioning policy](docs/about/compatibility.md)
+- [Documentation home](docs/index.rst) explains how the documentation is organized.
+- Begin with [Installation](docs/getting-started/installation.rst) and the
+  [Quickstart](docs/getting-started/quickstart.rst).
+- Then use the [Guides](docs/index.rst) for everyday tasks, the
+  [Reference](docs/index.rst) for exact columns and fields, and
+  [Methods](docs/index.rst) for the equations behind the results.
+- Review the [compatibility and versioning policy](docs/about/compatibility.rst)
   for the supported commands, file formats, and Python API.
 - [Developer documentation](devdocs/README.md)
 
@@ -99,7 +99,7 @@ server or network access.
 One `panelsolver` distribution provides command entry points for both flow
 domains. Summary CSV and VTP files record the installed distribution
 version. The package-root Python API is stable. See the
-[compatibility policy](docs/about/compatibility.md) and
+[compatibility policy](docs/about/compatibility.rst) and
 [CHANGELOG.md](CHANGELOG.md) for compatibility guarantees and release changes.
 
 ## License

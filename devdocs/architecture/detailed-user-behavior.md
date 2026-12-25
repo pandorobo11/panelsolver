@@ -9,7 +9,7 @@ must be corrected together.
 
 ## GUI ordinary run: reload, retained Summary results, and protection
 
-User summary: [Using the GUI](../../docs/guides/gui.md#run-cases).
+User summary: [Using the GUI](../../docs/guides/gui.rst#run-cases).
 
 After editing the case table externally, choose **Reload** beside **Select Input
 File** to reread the current CSV, XLSX, or XLSM without choosing it again. These
@@ -57,7 +57,7 @@ The retained projection and export worker are described in
 
 ## GUI sectional dialogs
 
-User summary: [Sectional loads and Cp](../../docs/guides/sectional.md).
+User summary: [Sectional loads and Cp](../../docs/guides/sectional.rst).
 
 The definition table supports opening and reloading files, not definition
 editing. Edit the CSV externally and reload it before starting a new batch.
@@ -98,7 +98,7 @@ No intermediate Summary CSV or VTP is required or created by sectional runs.
 
 ## Viewer smooth colors
 
-User summary: [Viewing results in the GUI](../../docs/guides/gui-viewer.md#smooth-color-distributions).
+User summary: [Viewing results in the GUI](../../docs/guides/gui-viewer.rst#smooth-color-distributions).
 
 Smooth colors uses the arithmetic mean of adjacent panel values at each vertex,
 then interpolates those values across each face. The display copy joins exactly
@@ -140,7 +140,7 @@ calculation instead of relying on display interpolation to hide them.
 
 ## Summary CSV checkpoint writes
 
-User summary: [Batch runs and recovery](../../docs/guides/batch-runs.md#checkpoints).
+User summary: [Batch runs and recovery](../../docs/guides/batch-runs.rst#checkpoints).
 Delta checkpoint appends record the original byte length, synchronize new rows,
 and truncate back to that length on a caught write failure. A rollback failure
 disables further appends for the run and is reported explicitly; the final
@@ -177,7 +177,7 @@ representation error; no conservation residual is redistributed. See
 
 ## Sectional Cp intersection precision
 
-User summary: [Sectional Cp CSV](../../docs/reference/sectional-cp-csv.md).
+User summary: [Sectional Cp CSV](../../docs/reference/sectional-cp-csv.rst).
 
 The intersection predicates use exact rational arithmetic on stored float64
 vertices, origins and normalized directions. Automatic plane offsets retain exact

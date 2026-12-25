@@ -27,26 +27,16 @@ from panelsolver.docs_site import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _source_math_counts(markdown: str) -> Counter[str]:
+def _source_math_counts(source: str) -> Counter[str]:
     """Count authored formulas independently of the rendering extension."""
-    counts: Counter[str] = Counter()
-
-    def remove_fence(match: re.Match[str]) -> str:
-        if match[2].strip() == "math":
-            counts["block"] += 1
-        return ""
-
     prose = re.sub(
-        r"^\s*(`{3,}|~{3,})([^\n]*)\n.*?^\s*\1\s*$",
-        remove_fence,
-        markdown,
-        flags=re.MULTILINE | re.DOTALL,
+        r"^\.\. code-block::[^\n]*\n(?:   .*\n|\n)*", "", source, flags=re.MULTILINE
     )
-    prose = re.sub(r"(`+).*?\1", "", prose, flags=re.DOTALL)
-    delimiters = len(re.findall(r"(?<!\\)\$", prose))
-    assert delimiters % 2 == 0, "Unpaired inline math delimiter"
-    counts["inline"] = delimiters // 2
-    return counts
+    prose = re.sub(r"``.*?``", "", prose, flags=re.DOTALL)
+    return Counter(
+        block=len(re.findall(r"^\s*\.\. math::", prose, re.MULTILINE)),
+        inline=prose.count(":math:`"),
+    )
 
 
 class _ResourceParser(HTMLParser):
@@ -98,26 +88,27 @@ class DocumentationSiteTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_navigation_registers_every_document_once(self) -> None:
-        index = (ROOT / "docs/index.md").read_text(encoding="utf-8")
+        index = (ROOT / "docs/index.rst").read_text(encoding="utf-8")
         trees = re.findall(
-            r"^```\{toctree\}\n(.*?)^```", index, re.MULTILINE | re.DOTALL
+            r"^\.\. toctree::\n((?:   [^\n]*\n|\n)+)", index, re.MULTILINE | re.DOTALL
         )
-        registered = ["index.md"]
+        registered = ["index.rst"]
         for tree in trees:
             self.assertIn(":hidden:", tree)
             for line in tree.splitlines():
+                line = line.strip()
                 if line and not line.startswith(":"):
                     match = re.fullmatch(r".+ <([^>]+)>", line)
                     self.assertIsNotNone(match, line)
-                    registered.append(match[1] + ".md")
+                    registered.append(match[1] + ".rst")
         self.assertEqual(len(registered), len(set(registered)))
         home = _ResourceParser()
         home.feed((self.site / "index.html").read_text(encoding="utf-8"))
-        for path in set(registered) - {"index.md"}:
+        for path in set(registered) - {"index.rst"}:
             self.assertIn(Path(path).with_suffix(".html").as_posix(), home.links)
         sources = {
             path.relative_to(ROOT / "docs").as_posix()
-            for path in (ROOT / "docs").rglob("*.md")
+            for path in (ROOT / "docs").rglob("*.rst")
         }
         self.assertEqual(set(registered), sources)
 
@@ -287,16 +278,16 @@ class DocumentationSiteTests(unittest.TestCase):
             site.mkdir()
             (site / "old").touch()
             for content, message in (
-                ("[broken](missing.md)", "missing"),
-                ("```math\nx\n\nLost paragraph", r"index\.md:3: Unclosed math fence"),
+                (":doc:`broken <missing>`", "missing"),
+                (":ref:`missing-label`", "missing-label"),
                 (
-                    '<script src="_static/english-stemmer.js"></script>',
+                    '.. raw:: html\n\n   <script src="_static/english-stemmer.js"></script>',
                     "english-stemmer.js",
                 ),
-                (r"$\unknowncommand{x}$", "Invalid LaTeX"),
+                (r":math:`\unknowncommand{x}`", "Invalid LaTeX"),
             ):
-                (root / "docs/index.md").write_text(
-                    "# Test\n\n" + content, encoding="utf-8"
+                (root / "docs/index.rst").write_text(
+                    "Test\n====\n\n" + content, encoding="utf-8"
                 )
                 with (
                     self.subTest(content=content),
@@ -427,7 +418,7 @@ class DocumentationSiteTests(unittest.TestCase):
         self.assertNotIn("<{http://www.w3.org/1998/Math/MathML}", html)
 
     def test_math_is_prerendered_as_self_contained_mathml(self) -> None:
-        for source in (ROOT / "docs").rglob("*.md"):
+        for source in (ROOT / "docs").rglob("*.rst"):
             relative = source.relative_to(ROOT / "docs").with_suffix(".html")
             html = (self.site / relative).read_text(encoding="utf-8")
             with self.subTest(page=relative):
@@ -448,7 +439,7 @@ class DocumentationSiteTests(unittest.TestCase):
             "solvers/../index.html",
             "solvers\\index.html",
             "solvers//fmf.html",
-            "methods/fmf.md",
+            "methods/fmf.rst",
         ):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_documentation_page(value)

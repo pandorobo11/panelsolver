@@ -1,17 +1,15 @@
 """Offline Panel Solver manual."""
 
+import re
 import sys
 from pathlib import Path
 
-from pygments.lexers.special import TextLexer
+from docutils import nodes
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 project = "Panel Solver"
-extensions = ["myst_parser", "panelsolver_docs_math"]
-myst_enable_extensions = ["dollarmath"]
-myst_fence_as_directive = ["math"]
-myst_heading_anchors = 6
-myst_update_mathjax = False
+extensions = ["panelsolver_docs_math"]
+nitpicky = True
 smartquotes = False
 templates_path = ["_templates"]
 html_theme = "pydata_sphinx_theme"
@@ -35,5 +33,38 @@ html_show_search_summary = False
 html_math_renderer = "mathml"
 
 
+def _nested_literals(app, doctree, docname):
+    """Allow inline literals in emphasized captions and explicit ref titles."""
+    for node in doctree.findall(
+        lambda n: isinstance(n, (nodes.emphasis, nodes.inline))
+    ):
+        if isinstance(node, nodes.inline) and "std-ref" not in node["classes"]:
+            continue
+        for child in list(node.children):
+            if isinstance(child, nodes.Text) and "``" in child:
+                parts = re.split(r"``([^`]+)``", str(child))
+                node.replace(
+                    child,
+                    [
+                        nodes.literal(text=value) if i % 2 else nodes.Text(value)
+                        for i, value in enumerate(parts)
+                    ],
+                )
+
+
+def _published_anchors(app, doctree, docname):
+    """Keep existing deep links without adding unstable numbered permalinks."""
+    for section in doctree.findall(nodes.section):
+        # An explicit label matching the heading slug generates a second ID.
+        ids = section["ids"]
+        ids[1:] = [i for i in ids[1:] if not re.fullmatch(r"id\d+", i)]
+        if (
+            docname == "reference/python-api"
+            and "api-summary-csv-vtp-correspondence" in ids
+        ):
+            ids.append("api--summary-csv--vtp-correspondence")
+
+
 def setup(app):
-    app.add_lexer("csv", TextLexer)
+    app.connect("doctree-resolved", _published_anchors)
+    app.connect("doctree-resolved", _nested_literals)

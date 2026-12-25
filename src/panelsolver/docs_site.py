@@ -19,7 +19,6 @@ from typing import Self
 
 _AUDITED_DOCUMENTATION_BUILD_DEPENDENCIES = (
     ("sphinx", "Sphinx", "9.1.1"),
-    ("myst-parser", "MyST", "5.2.1"),
     ("pydata-sphinx-theme", "PyData Sphinx Theme", "0.25.0"),
     ("accessible-pygments", "accessible-pygments", "0.0.5"),
     ("pygments", "Pygments", "2.20.0"),
@@ -221,7 +220,7 @@ def _editable_project_root() -> Path | None:
     if (
         (project_root / "pyproject.toml").is_file()
         and (project_root / "docs" / "conf.py").is_file()
-        and (project_root / "docs/index.md").is_file()
+        and (project_root / "docs/index.rst").is_file()
     ):
         return project_root
     return None

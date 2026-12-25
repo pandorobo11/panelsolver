@@ -759,7 +759,6 @@ def main(argv: list[str] | None = None) -> int:
         requirement.casefold().startswith(
             (
                 "sphinx",
-                "myst-parser",
                 "pygments",
                 "latex2mathml",
                 "pydata-sphinx-theme",
