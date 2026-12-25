@@ -158,7 +158,7 @@ Use one Japanese term per concept.
 | normal force | 垂直力 | Body-axis force along `-Z_body` (`CN`). |
 | side force | 横力 | Body-axis force along `+Y_body` (`CY`). |
 | lift | 揚力 | Stability-axis lift (`CL`). |
-| drag | 抗力 | Stability-axis drag (`CD`). |
+| drag | 抵抗 | Stability-axis drag (`CD`). The coefficient is 抵抗係数. |
 | traction | 表面力 | Local load per unit area on a panel (`traction_coeff_stl`). |
 | normal traction | 法線表面力 | Pressure-like component opposite outward normal (`normal_traction_coeff`). |
 | tangential traction | 接線表面力 | Shear (friction) component along in-plane flow (`tangential_traction_coeff`, FMF only). |
