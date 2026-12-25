@@ -99,6 +99,13 @@ the others.
 - The table shows every input column, including your own extra columns.
   Headers show units, and the **Case ID** column stays visible while you
   scroll sideways.
+- After clicking the table, use **Up** and **Down** to move the selected row,
+  and **Shift+Up** or **Shift+Down** to extend the selection. This changes
+  which cases run, just like clicking does. **Tab** moves into the table and
+  out to the next control without changing the selection.
+- Other keys can change the selection too. For example, **Right** or **End**
+  reduces a multiple selection to one row, and typing letters jumps to a
+  matching case. Check **Run scope** before you run.
 - Hover over a geometry cell to see its full path. If the input path is too
   long for its field, the start is shortened; hover over it, or right-click and
   choose **Copy Path**.
