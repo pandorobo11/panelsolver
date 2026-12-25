@@ -1,28 +1,118 @@
 Hypersonic Panel Methods
 ========================
 
-The Hypersonic domain evaluates pressure-only panel traction using
-Newtonian-family flow models. Choose windward and leeward pressure equations for
-the surfaces in your case.
+The Hypersonic solver computes pressure-only panel loads using local
+Newtonian-family models. For each case (or each STL component in a multi-part
+case), you choose one windward method (``windward_eq``) for panels facing into
+the flow and one leeward method (``leeward_eq``) for panels facing away from or
+parallel to the flow.
 
-Surface equations
+Choosing a method
 -----------------
 
-``windward_eq`` accepts:
+All methods evaluate each panel independently from its local angle to the flow,
+using inviscid relations for a calorically perfect gas with constant
+specific-heat ratio :math:`\gamma`. Geometry and whole-vehicle force/moment
+integration are the same for every choice.
 
-- ``newtonian``;
-- ``modified_newtonian``;
-- ``tangent_wedge``;
-- ``tangent_cone``.
+.. list-table::
+   :header-rows: 1
 
-``leeward_eq`` accepts:
+   * - Selector
+     - Surface and physical model
+     - Mach requirement
+     - Where it stops being valid
+   * - ``windward_eq=newtonian``
+     - Windward panels. Impact-momentum estimate (:math:`C_p=2` at normal
+       incidence), independent of Mach and :math:`\gamma`.
+     - ``Mach > 0``
+     - Ignores finite-Mach stagnation pressure, shocks, and :math:`\gamma`.
+       Accepts subsonic Mach values, though the model is a hypersonic limit.
+   * - ``windward_eq=modified_newtonian``
+     - Windward panels. Same :math:`\sin^2\delta` shape, scaled to the
+       finite-Mach normal-shock stagnation cap :math:`C_{p,\max}`.
+     - ``Mach > 1``
+     - Ignores oblique-shock wave structure on slender surfaces.
+   * - ``windward_eq=tangent_wedge``
+     - Windward panels. Local 2D weak oblique-shock pressure for a wedge of the
+       same turning angle.
+     - ``Mach > 1``
+     - Attached shock ends at the maximum wedge turning angle
+       :math:`\delta_{\max}`; above :math:`\delta_{\max}`, the solver uses a
+       pressure continuation to :math:`C_{p,\max}`, not a detached-shock
+       solution.
+   * - ``windward_eq=tangent_cone``
+     - Windward panels. Local Taylor–Maccoll conical-flow pressure for a
+       circular cone of the same half-angle.
+     - ``Mach > 1``
+     - Attached shock ends at the maximum cone half-angle
+       :math:`\delta_{\max}`; above :math:`\delta_{\max}`, the solver uses the
+       same pressure continuation to :math:`C_{p,\max}`. Does not reconstruct
+       surface curvature or a physical cone axis.
+   * - ``leeward_eq=shield``
+     - Leeward and grazing panels. Sets :math:`C_p=0` (freestream static
+       pressure).
+     - ``Mach > 0``
+     - Ignores leeward expansion suction. Not geometric ray shielding.
+   * - ``leeward_eq=prandtl_meyer``
+     - Leeward panels. Isentropic Prandtl–Meyer expansion suction, clamped at
+       vacuum pressure :math:`C_{p,\mathrm{vac}}`.
+     - ``Mach > 1``
+     - Assumes attached isentropic expansion; excludes separated wake flow.
 
-- ``shield``: zero leeward pressure coefficient (``Cp = 0``);
-- ``prandtl_meyer``: expansion pressure/suction model.
+A single selector applies to every STL component in the case. For multiple STL
+components, you may instead provide one semicolon-separated selector per
+component to assign equations independently. Empty entries and mismatched
+counts are invalid.
 
-A single selector applies to every STL. With multiple STL components, provide
-exactly one semicolon-separated selector per component to choose equations
-independently. Empty entries and mismatched counts are invalid.
+.. note::
+
+   ``leeward_eq=shield`` sets :math:`C_p=0` using panel orientation alone. It
+   does not test whether another part of the vehicle blocks the flow; that is
+   controlled separately by ``shielding_on=1``. See
+   :ref:`Ray shielding versus leeward_eq=shield
+   <ray-shielding-versus-leeward-eq-shield>`.
+
+.. _assumptions-and-limits:
+
+Assumptions and limits
+----------------------
+
+Every method in the Hypersonic solver shares these limits:
+
+- **Local and inviscid:** each panel is evaluated from its own orientation
+  only, with no viscosity, boundary layers, heat transfer, or coupled flow
+  between panels.
+- **Calorically perfect gas:** constant specific-heat ratio :math:`\gamma`,
+  with no real-gas chemistry.
+- **No shock interactions:** shock–shock and shock–boundary-layer interactions
+  are excluded.
+- **Accepted inputs vs. physical accuracy:** accepted input ranges mean the
+  equations can be evaluated, not that the model is physically accurate for
+  every condition.
+
+Method-specific approximations are:
+
+- **Tangent wedge:** each panel uses its own local weak oblique-shock relation.
+- **Tangent cone:** the panel angle supplies a cone half-angle; surface
+  curvature and a physical cone axis are not reconstructed.
+- **Prandtl–Meyer:** isentropic expansion, excluding separated flow.
+- **Beyond attachment:** tangent methods use the
+  :ref:`detached-branch continuation <detached-branch-continuation>` defined
+  below.
+
+Flow inputs and constraints
+---------------------------
+
+``Mach`` must be positive and ``gamma`` must be greater than 1. Modified
+Newtonian, tangent wedge, tangent cone, and Prandtl–Meyer require ``Mach > 1``.
+Newtonian with ``leeward_eq=shield`` accepts any positive Mach, including
+subsonic inputs.
+
+See the :doc:`Hypersonic input reference <../reference/hypersonic-case-table>`
+for the complete case schema. Local ``cp`` is documented in the
+:ref:`VTP reference <hypersonic>`; integrated coefficients are in the
+:doc:`Summary CSV reference <../reference/summary-csv>`.
 
 .. _pressure-model-equations:
 
@@ -32,23 +122,34 @@ Pressure-model equations
 Panel geometry and local pressure convention
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+The **turning angle** :math:`\delta` is the angle by which a panel deflects the
+oncoming flow. It is positive when the panel faces into the flow (windward),
+zero when the panel is parallel to the flow (grazing), and negative when the
+panel faces away from the flow (leeward).
+
 For each panel, define:
 
-- :math:`\hat{\boldsymbol V}`: unit flow direction in the STL frame;
-- :math:`\boldsymbol n_{\mathrm{out}}`: STL outward unit normal;
-- :math:`\boldsymbol n_{\mathrm{in}}=-\boldsymbol n_{\mathrm{out}}`: inward unit
-  normal;
+- :math:`\hat{\boldsymbol V}`: unit flow direction in the STL frame (pointing
+  the way the flow travels);
+- :math:`\boldsymbol n_{\mathrm{out}}`: STL outward unit normal of the panel;
+- :math:`\boldsymbol n_{\mathrm{in}}=-\boldsymbol n_{\mathrm{out}}`: inward
+  unit normal of the panel;
 - :math:`\mu=\boldsymbol n_{\mathrm{in}}\mathbin{\boldsymbol\cdot}
   \hat{\boldsymbol V}`: local incidence direction cosine;
 - :math:`\delta=\sin^{-1}\mu`: local panel turning angle.
 
 Panels with :math:`\mu>0` are windward (:math:`\delta>0`); panels with
-:math:`\mu\leq0` are leeward (:math:`\delta\leq0`). The output normal-to-flow
-angle is :math:`\mathtt{theta\_deg}=\cos^{-1}(\boldsymbol
+:math:`\mu\leq0` (including grazing panels) are leeward (:math:`\delta\leq0`).
+The output normal-to-flow angle is
+:math:`\mathtt{theta\_deg}=\cos^{-1}(\boldsymbol
 n_{\mathrm{out}}\mathbin{\boldsymbol\cdot} \hat{\boldsymbol V})`, or
 :math:`90^\circ+\delta` when expressed in degrees.
 
-All pressure models use
+All pressure models define the local pressure coefficient :math:`C_p` from
+surface static pressure :math:`p`, freestream static pressure
+:math:`p_\infty`, freestream density :math:`\rho_\infty`, freestream speed
+:math:`V_\infty`, freestream Mach number :math:`M_\infty`, and specific-heat
+ratio :math:`\gamma`:
 
 .. math::
 
@@ -59,47 +160,45 @@ All pressure models use
    \frac{2}{\gamma M_\infty^2}
    \left(\frac{p}{p_\infty}-1\right),
 
-where :math:`\gamma` is the specific-heat ratio. The local panel pressure
-coefficient is stored as ``cp`` and gives the traction
+The local panel pressure coefficient is stored as ``cp``. For panel :math:`j`,
+it produces a local traction vector :math:`\boldsymbol{\tau}_j` acting opposite
+the outward panel normal :math:`\boldsymbol n_{\mathrm{out},j}` (pushing inward
+on the surface when :math:`C_{p,j}>0`):
 
 .. math::
 
    \boldsymbol{\tau}_j=-C_{p,j}\boldsymbol n_{\mathrm{out},j}.
 
 Panel-area weighting, force/moment integration, and coefficient signs are
-specified in :doc:`Load and coefficient conventions
+defined in :doc:`Load and coefficient conventions
 <load-and-coefficient-conventions>`.
-
-The windward choices differ only in how they obtain this local :math:`C_p`:
-Newtonian uses impact momentum, Modified Newtonian scales it by a finite-Mach
-stagnation cap, tangent wedge uses a local weak oblique shock, and tangent cone
-uses local conical flow. The leeward choice either assigns zero pressure
-coefficient or an isentropic expansion pressure. Geometry and whole-vehicle
-integration are the same for every choice.
 
 Newtonian
 ~~~~~~~~~
 
-For a windward panel, the Newtonian impact approximation gives
+For a windward panel, the Newtonian impact approximation estimates pressure
+from the surface-normal momentum change of particles striking the panel:
 
 .. math::
 
    C_p=2\sin^2\delta=2\mu^2.
 
-This represents the surface-normal momentum change of particles impacting the
-panel. The coefficient depends only on local incidence.
+The coefficient depends only on local incidence.
 
 Modified Newtonian
 ~~~~~~~~~~~~~~~~~~
 
-Modified Newtonian replaces the factor 2 with a stagnation-point cap:
+Modified Newtonian replaces the factor 2 with a finite-Mach stagnation-point
+cap :math:`C_{p,\max}`:
 
 .. math::
 
    C_p=C_{p,\max}\sin^2\delta=C_{p,\max}\mu^2.
 
-The implementation obtains that cap from a normal shock followed by isentropic
-deceleration of the post-shock flow:
+The solver obtains :math:`C_{p,\max}` from a normal shock (post-shock static
+pressure :math:`p_2` and Mach number :math:`M_2`) followed by isentropic
+deceleration of the post-shock flow to rest (stagnation pressure
+:math:`p_{0,2}`):
 
 .. math::
 
@@ -128,16 +227,22 @@ deceleration of the post-shock flow:
    \frac{2}{\gamma M_\infty^2}
    \left(\frac{p_{0,2}}{p_\infty}-1\right).
 
-Here :math:`p_{0,2}` is the total pressure obtained by bringing the flow
-immediately behind the normal shock to rest isentropically. This cap is also the
-endpoint used by the implementation-defined detached continuation below.
+This cap is also the endpoint at :math:`\delta=90^\circ` used by the
+detached-branch continuation for tangent wedge and tangent cone below.
 
 Tangent wedge
 ~~~~~~~~~~~~~
 
+When supersonic flow meets a wedge at a small enough turning angle
+:math:`\delta`, an oblique shock stays **attached** to the leading edge. Above
+a maximum turning angle :math:`\delta_{\max}`, no attached oblique-shock
+solution exists and the shock becomes **detached**; past that point, the solver
+switches to the :ref:`detached-branch continuation
+<detached-branch-continuation>`.
+
 Tangent wedge treats each windward panel as a local two-dimensional wedge of
-turning angle :math:`\delta`. An attached shock satisfies the :math:`\delta` –
-:math:`\beta` – :math:`M` relation
+turning angle :math:`\delta`. An attached shock of shock angle :math:`\beta`
+satisfies the :math:`\delta` – :math:`\beta` – :math:`M` relation
 
 .. math::
 
@@ -147,9 +252,10 @@ turning angle :math:`\delta`. An attached shock satisfies the :math:`\delta` –
    \frac{M_\infty^2\sin^2\beta-1}
    {M_\infty^2\left(\gamma+\cos2\beta\right)+2}.
 
-The implementation selects the weak attached solution for shock angle
-:math:`\beta`. It then applies the normal-shock pressure jump to the
-shock-normal Mach number:
+The solver selects the weak attached solution for :math:`\beta`. It then
+applies the normal-shock pressure jump to the shock-normal Mach number
+:math:`M_{n1}` to get the post-shock static pressure :math:`p_2` and local
+:math:`C_p`:
 
 .. math::
 
@@ -166,17 +272,24 @@ shock-normal Mach number:
    \left(\frac{p_2}{p_\infty}-1\right).
 
 Above the maximum attached turning angle, this attached oblique-shock branch is
-replaced by the :ref:`implementation-defined continuation
+replaced by the :ref:`detached-branch continuation
 <detached-branch-continuation>`.
 
 Tangent cone
 ~~~~~~~~~~~~
 
-Tangent cone interprets each windward panel's :math:`\delta` as a local
-circular-cone half-angle. For a candidate conical shock angle, the code first
-obtains the immediate post-shock state from oblique-shock relations, then
-integrates the Taylor--Maccoll system toward the cone. Velocity is
-nondimensionalized as
+Tangent cone treats each windward panel's turning angle :math:`\delta` as the
+half-angle of a local circular cone in supersonic flow. As in tangent wedge, an
+attached conical shock exists only up to a maximum half-angle
+:math:`\delta_{\max}`; past that point, the shock detaches and the solver
+switches to the :ref:`detached-branch continuation
+<detached-branch-continuation>`.
+
+For a candidate conical shock angle, the solver first obtains the immediate
+post-shock state from oblique-shock relations, then integrates the
+Taylor–Maccoll equations inward in polar angle :math:`\theta` from the shock to
+the cone surface. Local flow speed :math:`V` is nondimensionalized by the
+maximum adiabatic speed :math:`V_{\max}` from the local Mach number :math:`M`:
 
 .. math::
 
@@ -184,8 +297,9 @@ nondimensionalized as
    =
    \left[1+\frac{2}{(\gamma-1)M^2}\right]^{-1/2}.
 
-With radial and polar components :math:`v_r` and :math:`v_\theta`, the
-implemented system is
+With radial and polar nondimensional velocity components :math:`v_r` and
+:math:`v_\theta`, and nondimensional squared speed of sound :math:`a`, the
+integrated system is
 
 .. math::
 
@@ -200,9 +314,10 @@ implemented system is
    \qquad
    a=\frac{\gamma-1}{2}\left(1-v_r^2-v_\theta^2\right).
 
-The location where :math:`v_\theta=0` is the cone surface. If :math:`M_2,p_2`
-are the immediate post-shock values and :math:`M_c,p_c` are the surface values,
-the pressure conversion is
+The cone surface is reached where :math:`v_\theta=0`. From the immediate
+post-shock Mach number and static pressure :math:`M_2,p_2` and the cone-surface
+values :math:`M_c,p_c`, isentropic compression from the shock to the cone gives
+the surface pressure coefficient :math:`C_{p,c}`:
 
 .. math::
 
@@ -218,29 +333,39 @@ the pressure conversion is
    \frac{2}{\gamma M_\infty^2}
    \left(\frac{p_c}{p_\infty}-1\right).
 
-The implementation evaluates candidate shock angles, retains the attached weak
-branch of the cone-angle relation for :math:`C_p`, and interpolates that
-relation for panel angles. Beyond its maximum attached cone angle it uses the
-continuation defined below.
+The solver evaluates candidate shock angles, retains the attached weak branch
+of the cone-angle relation for :math:`C_p`, and interpolates that relation for
+panel angles. Beyond its maximum attached cone angle it uses the continuation
+defined below.
 
 Leeward shield
 ~~~~~~~~~~~~~~
 
-For ``leeward_eq=shield``,
+For ``leeward_eq=shield``, every leeward and grazing panel (:math:`\mu\leq0`)
+gets zero pressure coefficient:
 
 .. math::
 
    C_p=0.
 
-This sets surface pressure to freestream pressure, :math:`p=p_\infty`. The
-separate :ref:`shielding_on setting <ray-shielding-versus-leeward-eq-shield>`
-controls geometric occlusion.
+This sets surface pressure to freestream static pressure, :math:`p=p_\infty`.
+The separate :ref:`shielding_on setting
+<ray-shielding-versus-leeward-eq-shield>` controls geometric occlusion.
 
 Prandtl–Meyer expansion
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Leeward panels have :math:`\delta<0` except at the zero-incidence boundary. The
-Prandtl--Meyer function for :math:`M>1` is
+When supersonic flow turns away from itself over a leeward panel, it expands
+isentropically: the Mach number rises and the static pressure drops below
+:math:`p_\infty`, giving negative :math:`C_p` (suction). There is a finite
+**expansion limit** :math:`\nu_{\max}` at which the Mach number becomes
+infinite and the pressure reaches vacuum; turning past this limit cannot lower
+the pressure further, so the solver clamps :math:`C_p` at the vacuum pressure
+coefficient :math:`C_{p,\mathrm{vac}}`.
+
+Leeward panels have :math:`\delta<0` except at the grazing boundary
+(:math:`\delta=0`, where :math:`C_p=0`). The Prandtl–Meyer function
+:math:`\nu(M)` for :math:`M>1` is
 
 .. math::
 
@@ -252,7 +377,8 @@ Prandtl--Meyer function for :math:`M>1` is
    \right]
    -\tan^{-1}\sqrt{M^2-1}.
 
-The implementation's sign convention is
+The solver computes the post-expansion Prandtl–Meyer angle :math:`\nu_2` and
+inverts :math:`\nu(M_2)=\nu_2` for the expanded Mach number :math:`M_2`:
 
 .. math::
 
@@ -260,9 +386,10 @@ The implementation's sign convention is
    \qquad
    \nu(M_2)=\nu_2.
 
-Because :math:`\delta<0`, the Prandtl--Meyer angle increases by
-:math:`|\delta|`. The code monotonically inverts this relation numerically, then
-uses the isentropic pressure ratio
+Because :math:`\delta<0`, the Prandtl–Meyer angle increases by
+:math:`|\delta|`. The solver monotonically inverts this relation numerically,
+then computes the expanded static pressure :math:`p_2` and :math:`C_p` from the
+isentropic pressure ratio:
 
 .. math::
 
@@ -278,7 +405,8 @@ uses the isentropic pressure ratio
    \frac{2}{\gamma M_\infty^2}
    \left(\frac{p_2}{p_\infty}-1\right).
 
-The finite-Mach expansion limit and vacuum-pressure lower bound are
+The finite-Mach expansion limit :math:`\nu_{\max}` and vacuum-pressure lower
+bound :math:`C_{p,\mathrm{vac}}` are
 
 .. math::
 
@@ -290,18 +418,22 @@ The finite-Mach expansion limit and vacuum-pressure lower bound are
    C_{p,\mathrm{vac}}=-\frac{2}{\gamma M_\infty^2}.
 
 Expansion states below :math:`\nu_{\max}` are inverted numerically; larger
-requested turns use the vacuum coefficient, which is also enforced as the lower
-bound.
+requested turns use :math:`C_{p,\mathrm{vac}}`, which is also enforced as the
+lower bound.
 
 .. _detached-branch-continuation:
 
 Detached-branch continuation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Tangent wedge and tangent cone use the same implementation-defined continuation
-after their respective attached weak branches end. Let :math:`\delta_{\max}` be
-the maximum attached turning angle and :math:`C_{p,\mathrm{crit}}` its pressure
-coefficient. The implementation uses
+Above the maximum attached turning angle :math:`\delta_{\max}`, neither tangent
+wedge nor tangent cone has an attached weak-shock solution. Rather than solving
+a detached bow shock, both methods blend :math:`C_p` smoothly in
+:math:`\sin^2\delta` from the last attached value :math:`C_{p,\mathrm{crit}}`
+at :math:`\delta_{\max}` to the Modified-Newtonian stagnation cap
+:math:`C_{p,\max}` at :math:`\delta=90^\circ`.
+
+With blending weight :math:`w` clipped to :math:`[0, 1]`, the solver uses
 
 .. math::
 
@@ -328,13 +460,14 @@ implementation-defined pressure continuation, not a detached-shock solution.
 Representative angular response
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Both illustrative angular responses below fix :math:`\hat{\boldsymbol
-V}=[1,0,0]` and vary the panel normal as :math:`\boldsymbol
-n_{\mathrm{in}}=[\sin\delta,\cos\delta,0]`. Therefore :math:`\mu=\boldsymbol
-n_{\mathrm{in}}\mathbin{\boldsymbol\cdot} \hat{\boldsymbol V}=\sin\delta`, and
-:math:`\delta=\mathtt{theta\_deg}-90^\circ`. At :math:`\delta=-90^\circ` the
-panel faces directly away from the flow, :math:`\delta=0^\circ` is grazing
-incidence, and at :math:`\delta=+90^\circ` it faces directly into the flow.
+Both illustrative plots below fix the unit flow direction to
+:math:`\hat{\boldsymbol V}=[1,0,0]` and vary the panel inward normal as
+:math:`\boldsymbol n_{\mathrm{in}}=[\sin\delta,\cos\delta,0]`. Therefore
+:math:`\mu=\boldsymbol n_{\mathrm{in}}\mathbin{\boldsymbol\cdot}
+\hat{\boldsymbol V}=\sin\delta`, and :math:`\delta=\mathtt{theta\_deg}-90^\circ`.
+At :math:`\delta=-90^\circ` the panel faces directly away from the flow,
+:math:`\delta=0^\circ` is grazing incidence (parallel to the flow), and at
+:math:`\delta=+90^\circ` the panel faces directly into the flow.
 
 Windward response
 ^^^^^^^^^^^^^^^^^
@@ -345,11 +478,11 @@ Windward response
 **Figure.** Local panel :math:`C_p` at :math:`M_\infty=6` and
 :math:`\gamma=1.4`, with ray shielding off and ``leeward_eq=shield``. Solid
 Tangent segments are attached weak branches; dashed segments are the
-continuations defined above.
+detached-branch continuations defined above.
 
 Newtonian reaches :math:`C_p=2` at :math:`\delta=90^\circ`. Modified Newtonian
-retains the same :math:`\sin^2\delta` shape with a finite-Mach stagnation cap.
-Tangent Wedge and Tangent Cone use their local shock relations up to their
+keeps the same :math:`\sin^2\delta` shape with a finite-Mach stagnation cap.
+Tangent Wedge and Tangent Cone follow their local shock relations up to their
 attachment limits, then approach that same cap. Compare the curves within each
 method's :ref:`physical assumptions <assumptions-and-limits>`.
 
@@ -360,43 +493,9 @@ Leeward response
    :alt: Leeward Hypersonic pressure coefficients versus local panel angle at Mach 6
 
 **Figure.** Local panel :math:`C_p` at :math:`M_\infty=6` and
-:math:`\gamma=1.4`, with ``windward_eq=newtonian`` and ray shielding off. The
-leeward ``shield`` equation gives zero pressure coefficient. Prandtl–Meyer
-gives expansion suction bounded by the vacuum pressure coefficient.
-
-Flow inputs and constraints
----------------------------
-
-``Mach`` must be positive and ``gamma`` must be greater than 1. Modified
-Newtonian, tangent wedge, tangent cone, and Prandtl–Meyer require ``Mach > 1``.
-Newtonian with leeward ``shield`` accepts any positive Mach, including subsonic
-inputs. Physical applicability follows the assumptions below.
-
-See the :doc:`Hypersonic input reference <../reference/hypersonic-case-table>`
-for the complete case schema. Local ``cp`` is documented in the :ref:`VTP
-reference <hypersonic>`; integrated coefficients are in the :doc:`Summary CSV
-reference <../reference/summary-csv>`.
-
-.. _assumptions-and-limits:
-
-Assumptions and limits
-----------------------
-
-These methods evaluate each panel independently using local, inviscid pressure
-relations for a calorically perfect gas with constant :math:`\gamma`. Choose a
-method whose assumptions suit the vehicle and flow regime; accepted input ranges
-establish that a relation can be evaluated, not its physical accuracy.
-
-The common model scope excludes viscosity and boundary layers, heat transfer,
-real-gas chemistry, shock interactions, and coupled flow between panels.
-Method-specific approximations are:
-
-- **Tangent wedge:** each panel uses its own local weak oblique-shock relation.
-- **Tangent cone:** the panel angle supplies a cone half-angle; surface
-  curvature and a physical cone axis are not reconstructed.
-- **Prandtl–Meyer:** isentropic expansion, excluding separated flow.
-- **Beyond attachment:** tangent methods use the :ref:`pressure continuation
-  <detached-branch-continuation>` defined above.
+:math:`\gamma=1.4`, with ``windward_eq=newtonian`` and ray shielding off.
+``leeward_eq=shield`` gives zero pressure coefficient. Prandtl–Meyer gives
+expansion suction bounded by the vacuum pressure coefficient.
 
 References
 ----------
