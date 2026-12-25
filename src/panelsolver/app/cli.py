@@ -64,6 +64,14 @@ def parse_case_ids(values: list[str] | None) -> set[str] | None:
     return case_ids or None
 
 
+def selected_case_ids(values: list[str] | None) -> set[str] | None:
+    """Only an omitted selector may request every case."""
+    case_ids = parse_case_ids(values)
+    if values is not None and case_ids is None:
+        raise ValueError("No cases selected.")
+    return case_ids
+
+
 def _sectional_epilog(program: str) -> str:
     """List the sectional subcommands that the domain dispatcher accepts."""
     return (
@@ -172,7 +180,7 @@ def _run_parsed_cli(policy: ProductCliPolicy, args: argparse.Namespace) -> int:
     if len(frame) == 0:
         raise ValueError("Input file has no cases.")
 
-    case_ids = parse_case_ids(args.cases)
+    case_ids = selected_case_ids(args.cases)
     if case_ids is not None:
         selected = frame[frame["case_id"].astype(str).isin(case_ids)].reset_index(
             drop=True
@@ -180,8 +188,6 @@ def _run_parsed_cli(policy: ProductCliPolicy, args: argparse.Namespace) -> int:
         missing = sorted(case_ids - set(frame["case_id"].astype(str)))
         if missing:
             raise ValueError(f"Unknown case_id values: {missing}")
-        if len(selected) == 0:
-            raise ValueError("No cases selected.")
         run_frame = selected
     else:
         run_frame = frame.reset_index(drop=True)
@@ -228,4 +234,10 @@ def _run_parsed_cli(policy: ProductCliPolicy, args: argparse.Namespace) -> int:
     return 0
 
 
-__all__ = ("ProductCliPolicy", "build_parser", "parse_case_ids", "run_cli")
+__all__ = (
+    "ProductCliPolicy",
+    "build_parser",
+    "parse_case_ids",
+    "run_cli",
+    "selected_case_ids",
+)
