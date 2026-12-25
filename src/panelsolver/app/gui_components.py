@@ -365,7 +365,7 @@ class _SharedRangeMixin:
         try:
             super().mouseMoveEvent(event)
         finally:
-            table.moving_view = table
+            table.moving_view = None
 
     def setSelection(self, rect, command) -> None:
         start = self._range_table().range_start()
@@ -409,7 +409,7 @@ class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
 
     def __init__(self) -> None:
         self._range_start = QtCore.QPersistentModelIndex()
-        self.moving_view = self
+        self.moving_view = None
         super().__init__()
         self.frozen = _PinnedView(self)
         self.frozen.setProperty("workbenchPinned", True)
@@ -483,7 +483,8 @@ class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
         super().currentChanged(current, previous)
         # Qt's own rule, asked of the view that moves the current row by a drag.
         extends = QtCore.QItemSelectionModel.SelectionFlag.Current
-        if not self.moving_view.selectionCommand(current, None) & extends:
+        view = self.moving_view or self
+        if not view.selectionCommand(current, None) & extends:
             self.set_range_start(current)
 
     def _resize_pinned(self, column: int, _old: int, size: int) -> None:
