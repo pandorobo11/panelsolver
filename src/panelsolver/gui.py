@@ -21,16 +21,16 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the GUI flow-domain selector parser."""
     parser = argparse.ArgumentParser(
         prog="panelsolver-gui",
-        description="Launch the Panel Solver GUI for an FMF or Hypersonic flow domain.",
+        description="Launch the Panel Solver GUI for the FMF or Hypersonic solver.",
     )
     subparsers = parser.add_subparsers(dest="domain", metavar="{fmf,hypersonic}")
     subparsers.add_parser(
         "fmf",
-        help="Free-molecular-flow domain using the Sentman model",
+        help="Free-molecular-flow solver using the Sentman model",
     )
     subparsers.add_parser(
         "hypersonic",
-        help="Hypersonic domain using Newtonian-family panel methods",
+        help="Hypersonic solver using Newtonian-family panel methods",
     )
     return parser
 
@@ -40,7 +40,7 @@ def gui_spec_for_domain(domain: str) -> SolverSpec:
     try:
         factory = _DOMAIN_SPECS[domain]
     except KeyError as exc:
-        raise ValueError(f"unknown flow domain: {domain!r}") from exc
+        raise ValueError(f"unknown solver: {domain!r}") from exc
     return factory()
 
 
@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     namespace = parser.parse_args(arguments)
     if namespace.domain is None:
-        parser.error("a flow domain is required: fmf or hypersonic")
+        parser.error("a solver is required: fmf or hypersonic")
     return run_gui(gui_spec_for_domain(namespace.domain), argv=[sys.argv[0]])
 
 
