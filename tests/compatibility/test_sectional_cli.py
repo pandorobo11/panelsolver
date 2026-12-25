@@ -12,6 +12,7 @@ from panelsolver.app import sectional_cli
 from panelsolver.app.sectional_batch import run_sectional_cases
 from panelsolver.cli import main
 from panelsolver.domains import fmf, hypersonic
+from tests.doc_blocks import marked_blocks
 
 ROOT = Path(__file__).parents[2]
 HEADER = (
@@ -260,8 +261,6 @@ def test_cli_protects_unselected_stl_and_definition_inputs(tmp_path, capsys):
 def test_result_schema_matches_documented_column_order():
     from panelsolver.app.sectional_batch import SECTIONAL_CSV_COLUMNS
 
-    source = (ROOT / "docs/reference/sectional-loads-csv.md").read_text()
-    block = source.split("<!-- sectional-result-columns -->\n```text\n", 1)[1].split(
-        "```", 1
-    )[0]
+    source = (ROOT / "docs/reference/sectional-loads-csv.rst").read_text()
+    block = marked_blocks(source, "sectional-result-columns", "text")[""]
     assert tuple(block.replace("\n", "").split(",")) == SECTIONAL_CSV_COLUMNS

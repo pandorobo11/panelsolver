@@ -315,7 +315,7 @@ def verify_offline_documentation_licenses(
         "search.html",
         *(
             path.relative_to(docs).with_suffix(".html").as_posix()
-            for path in docs.rglob("*.md")
+            for path in docs.rglob("*.rst")
         ),
         "_static/panelsolver-docs.css",
         "searchindex.js",
@@ -980,7 +980,6 @@ def verify_wheel_contents(repository: Path, wheel: Path) -> None:
     runtime_requirements = metadata.get_all("Requires-Dist", [])
     build_only = (
         "sphinx",
-        "myst-parser",
         "pygments",
         "latex2mathml",
         "pydata-sphinx-theme",

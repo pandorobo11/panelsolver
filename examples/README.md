@@ -1,7 +1,7 @@
 # Examples
 
 Start with `basic.csv` for your chosen flow domain, then run the table for the
-feature you want to inspect. The [Quickstart](../docs/getting-started/quickstart.md)
+feature you want to inspect. The [Quickstart](../docs/getting-started/quickstart.rst)
 walks through a basic run, its first results, and an attitude change. This page
 collects the inputs and expected relationships for the remaining examples.
 
@@ -15,7 +15,7 @@ is `Aref_m2=1`, except for the sphere-cone examples, which use the fixed maximum
 circular cross-section area, `pi * (0.5 m)^2`.
 Components use the same global references, so component rows add to the total
 for all eight coefficients. When adapting an example, choose your own
-[reference quantities](../docs/guides/preparing-cases.md#choose-reference-quantities).
+[reference quantities](../docs/guides/preparing-cases.rst#choose-reference-quantities).
 The five meshes in `geometry/` and the case tables are project material
 distributed under Apache-2.0.
 
@@ -24,10 +24,10 @@ this `examples/fmf/`, `examples/hypersonic/`, and `examples/geometry/` layout
 and includes `LICENSE` and `THIRD_PARTY_NOTICES.md` at the archive root.
 
 For the complete schemas, see the
-[FMF input reference](../docs/reference/fmf-case-table.md),
-[Hypersonic input reference](../docs/reference/hypersonic-case-table.md),
-[Summary CSV reference](../docs/reference/summary-csv.md), and
-[VTP reference](../docs/reference/vtp.md).
+[FMF input reference](../docs/reference/fmf-case-table.rst),
+[Hypersonic input reference](../docs/reference/hypersonic-case-table.rst),
+[Summary CSV reference](../docs/reference/summary-csv.rst), and
+[VTP reference](../docs/reference/vtp.rst).
 
 ## Running and opening results
 
@@ -52,7 +52,7 @@ each domain's examples, so the tables do not replace each other's VTPs.
 | Flow Modes (FMF) | Plate | Mode A and atmosphere-resolved Mode B give matching coefficients |
 | Pressure Models (Hypersonic) | Plate and cube | Windward equations and leeward Prandtl–Meyer expansion |
 | Shielding | Double plate | Ray shielding off and on |
-| Sectional Loads, Sectional Cp | Sphere-cone | Axial and vertical strip loads and surface sections of the angle-effect cases, from the GUI or the CLI; see [below](#sectional-loads-and-sectional-cp) and [Sectional loads and Cp](../docs/guides/sectional.md) |
+| Sectional Loads, Sectional Cp | Sphere-cone | Axial and vertical strip loads and surface sections of the angle-effect cases, from the GUI or the CLI; see [below](#sectional-loads-and-sectional-cp) and [Sectional loads and Cp](../docs/guides/sectional.rst) |
 
 Both domains offer **File > New from Example > Sphere-cone: Angle Effects**.
 It copies the selected domain's three-case table and the shared STL to your
@@ -195,7 +195,7 @@ workspace; select all three rows and run them normally.
 a pressure-model choice that assigns zero `cp` to active leeward panels. The
 latter performs geometric ray-occlusion testing and zeros any hidden panel,
 regardless of its windward/leeward pressure selector. See the
-[Ray shielding reference](../docs/methods/ray-shielding.md) for the common
+[Ray shielding reference](../docs/methods/ray-shielding.rst) for the common
 method and its exact-zero load consequence.
 
 ### `hypersonic/components.csv`
@@ -230,7 +230,7 @@ method and its exact-zero load consequence.
 Each case is solved once and every definition is applied to that solution.
 **File > New from Example > Sectional Loads** and **Sectional Cp** copy the
 current domain's sphere-cone table, the STL and the matching definition file;
-see [Sectional loads and Cp](../docs/guides/sectional.md). From the
+see [Sectional loads and Cp](../docs/guides/sectional.rst). From the
 repository root:
 
 ```bash
