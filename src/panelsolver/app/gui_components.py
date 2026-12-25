@@ -464,9 +464,12 @@ class FrozenCaseTable(_SharedRangeMixin, QtWidgets.QTableWidget):
 
     def currentChanged(self, current, previous) -> None:
         super().currentChanged(current, previous)
-        if (
-            not QtGui.QGuiApplication.keyboardModifiers()
-            & QtCore.Qt.KeyboardModifier.ShiftModifier
+        # Qt's own rule, asked of both views: either one can be extending a range
+        # by Shift or by a drag.
+        extends = QtCore.QItemSelectionModel.SelectionFlag.Current
+        if not any(
+            view.selectionCommand(current, None) & extends
+            for view in (self, self.frozen)
         ):
             self.set_range_start(current)
 

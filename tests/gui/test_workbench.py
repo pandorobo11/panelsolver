@@ -283,24 +283,36 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
         shift = QtCore.Qt.KeyboardModifier.ShiftModifier
         parts = {"pinned": (table.frozen, 0), "scrolling": (table, 1)}
 
-        def click(part, row, modifier=QtCore.Qt.KeyboardModifier.NoModifier):
+        def press_and_move(part, rows, modifier):
             view, column = parts[part]
-            position = view.visualRect(table.model().index(row, column)).center()
-            QtTest.QTest.mousePress(view.viewport(), left, modifier, position)
-            # A hand rarely keeps the pointer perfectly still during a click.
-            moved = QtCore.QPointF(position + QtCore.QPoint(1, 1))
-            self.app.sendEvent(
-                view.viewport(),
-                QtGui.QMouseEvent(
-                    QtCore.QEvent.Type.MouseMove,
-                    moved,
-                    view.viewport().mapToGlobal(moved),
-                    QtCore.Qt.MouseButton.NoButton,
-                    left,
-                    modifier,
-                ),
+            positions = [
+                view.visualRect(table.model().index(row, column)).center()
+                for row in rows
+            ]
+            QtTest.QTest.mousePress(view.viewport(), left, modifier, positions[0])
+            for position in positions:
+                # A hand rarely keeps the pointer perfectly still during a click.
+                moved = QtCore.QPointF(position + QtCore.QPoint(1, 1))
+                self.app.sendEvent(
+                    view.viewport(),
+                    QtGui.QMouseEvent(
+                        QtCore.QEvent.Type.MouseMove,
+                        moved,
+                        view.viewport().mapToGlobal(moved),
+                        QtCore.Qt.MouseButton.NoButton,
+                        left,
+                        modifier,
+                    ),
+                )
+            QtTest.QTest.mouseRelease(view.viewport(), left, modifier, positions[-1])
+
+        def click(part, row, modifier=QtCore.Qt.KeyboardModifier.NoModifier):
+            press_and_move(part, [row], modifier)
+
+        def drag(part, first, last):
+            press_and_move(
+                part, range(first, last + 1), QtCore.Qt.KeyboardModifier.NoModifier
             )
-            QtTest.QTest.mouseRelease(view.viewport(), left, modifier, position)
 
         def selected():
             return sorted(i.row() for i in table.selectionModel().selectedRows())
@@ -320,6 +332,13 @@ class WorkbenchTests(test_cases_panel.CasesPanelFixture, unittest.TestCase):
                         QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Down)
                         click(first, top + 5, shift)
                         self.assertEqual(list(range(top + 5, top + 8)), selected())
+                        # A drag also starts the next range where it was pressed.
+                        drag(first, top + 2, top + 6)
+                        self.assertEqual(list(range(top + 2, top + 7)), selected())
+                        QtTest.QTest.keyClick(table, QtCore.Qt.Key.Key_Up, shift)
+                        self.assertEqual(list(range(top + 2, top + 6)), selected())
+                        click(second, top + 4, shift)
+                        self.assertEqual(list(range(top + 2, top + 5)), selected())
 
     def test_frozen_cells_align_in_both_themes_after_resize_and_scroll(self):
         previous = self.app.styleSheet()
