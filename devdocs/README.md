@@ -19,6 +19,8 @@ Development workflows begin with
 [setup and testing](development/setup-and-testing.md). For normal-display
 PySide6/PyVista inspection on macOS, use the
 [GUI visual-smoke helper](development/gui-visual-smoke.md).
+For user-docs writing rules and the English/Japanese glossary, see the
+[documentation style and glossary](development/docs-style-and-glossary.md).
 
 Words such as “current”, “supported”, “next”, and “must” inside a historical
 record describe the repository state at the time named by that record. Do not
