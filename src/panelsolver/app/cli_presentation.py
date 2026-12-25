@@ -75,7 +75,7 @@ class CliPresentation:
         assert self.console is not None
         table = Table.grid(padding=(0, 2))
         for label, value in (
-            ("Domain", domain),
+            ("Solver", domain),
             ("Input", str(input_path)),
             ("Cases", str(cases)),
             ("Workers", str(workers)),

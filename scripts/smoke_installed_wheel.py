@@ -815,7 +815,7 @@ def main(argv: list[str] | None = None) -> int:
             env=subprocess_environment,
         )
         panel_solver_help_required = (
-            "Run Panel Solver for an FMF or Hypersonic flow domain.",
+            "Run the FMF or Hypersonic solver.",
             "{fmf,hypersonic}",
         )
         if (

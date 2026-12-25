@@ -251,7 +251,7 @@ class MainWindowMenuTests(unittest.TestCase):
                 message = about.call_args.args[2]
                 self.assertIn("Panel Solver", message)
                 self.assertIn("version 9.8.7rc1", message)
-                self.assertIn(f"Domain: {spec.domain_name}", message)
+                self.assertIn(f"Solver: {spec.domain_name}", message)
                 self.assertIn("License: Apache-2.0", message)
                 window.close()
 

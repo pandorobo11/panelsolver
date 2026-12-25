@@ -353,7 +353,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 (
                     "Panel Solver",
                     f"version {version}",
-                    f"Domain: {self.spec.domain_name}",
+                    f"Solver: {self.spec.domain_name}",
                     "License: Apache-2.0",
                 )
             ),
