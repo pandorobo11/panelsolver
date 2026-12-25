@@ -1046,6 +1046,22 @@ class CasesPanelTests(CasesPanelFixture, unittest.TestCase):
                         [row["case_id"] for row in emitted[0][0]],
                     )
 
+    def test_result_column_allows_loading_but_blocks_run_before_save(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            panel, _ = self.make_panel(({**_rows()[0], "scope": "note"},))
+            panel.load_input_file(Path(directory) / "cases.csv")
+            self.assertEqual("note", panel.case_rows[0]["scope"])
+            requests = QtTest.QSignalSpy(panel.run_requested)
+            with (
+                patch.object(QtWidgets.QFileDialog, "getSaveFileName") as save,
+                patch.object(QtWidgets.QMessageBox, "critical") as error,
+            ):
+                panel.request_run()
+            save.assert_not_called()
+            self.assertEqual(0, requests.count())
+            self.assertIn("Rename ['scope']", error.call_args.args[2])
+            self.assertEqual([], list(Path(directory).iterdir()))
+
     def test_run_request_default_side_effect_selection_and_validation(self) -> None:
         with tempfile.TemporaryDirectory(prefix="phase6_run_") as directory:
             input_path = Path(directory) / "cases.csv"

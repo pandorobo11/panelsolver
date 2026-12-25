@@ -10,7 +10,7 @@ from pathlib import Path
 
 from rich_argparse import RichHelpFormatter
 
-from .cli import ProductCliPolicy, parse_case_ids
+from .cli import ProductCliPolicy, selected_case_ids
 from .cli_presentation import CliPresentation, use_rich_ui
 from .csv_writer import validate_csv_output_path
 from .sectional_batch import (
@@ -105,9 +105,7 @@ def _run(policy: ProductCliPolicy, args: argparse.Namespace) -> int:
         raise ValueError("Input file has no cases.")
     all_rows = tuple(frame.to_dict(orient="records"))
     protected = sectional_protected_paths(input_path, definition_path, all_rows)
-    selected_ids = parse_case_ids(args.cases)
-    if args.cases is not None and selected_ids is None:
-        raise ValueError("No cases selected.")
+    selected_ids = selected_case_ids(args.cases)
     if selected_ids is not None:
         missing = selected_ids - set(frame["case_id"].astype(str))
         if missing:

@@ -6,6 +6,7 @@ import math
 import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -403,21 +404,17 @@ def read_case_table(path: str | Path, policy: CaseReaderPolicy) -> pd.DataFrame:
     if suffix == ".xls":
         raise ValueError(_REMOVED_XLS_MESSAGE)
     if suffix == ".csv":
-        frame = pd.read_csv(
-            input_path,
-            dtype={"case_id": "string"},
-            encoding=CSV_ENCODING,
-            keep_default_na=policy.keep_default_na,
-        )
+        read = partial(pd.read_csv, input_path, encoding=CSV_ENCODING)
     elif suffix in {".xlsx", ".xlsm"}:
-        frame = pd.read_excel(
-            input_path,
-            engine="openpyxl",
-            dtype={"case_id": "string"},
-            keep_default_na=policy.keep_default_na,
-        )
+        read = partial(pd.read_excel, input_path, engine="openpyxl")
     else:
         raise ValueError(f"Unsupported input format: {input_path.suffix}")
+    dtype = {"case_id": "string"}
+    frame = read(dtype=dtype, keep_default_na=policy.keep_default_na)
+    if policy.keep_default_na and "case_id" in frame:
+        # Text such as "NA" is a valid ID even where it means blank elsewhere.
+        ids = read(dtype=dtype, keep_default_na=False, usecols=["case_id"])
+        frame["case_id"] = ids["case_id"]
 
     removed = [
         ValidationIssue(row_number=1, case_id=None, field=field, message=message)

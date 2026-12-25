@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
+from panelsolver.app.case_io import InputValidationError
 from panelsolver.app.csv_writer import CSV_ENCODING
 from panelsolver.domains.fmf import read_cases as read_fmf_cases
 from panelsolver.domains.hypersonic import read_cases as read_newt_cases
@@ -199,6 +200,61 @@ class CaseReaderCompatibilityTests(unittest.TestCase):
                     self.assertIn("Legacy .xls input is no longer supported", message)
                     self.assertIn(".xlsx", message)
                     self.assertIn(".csv", message)
+
+    def test_case_ids_are_text_even_when_numeric_or_missing_value_tokens(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            for reader, filename in (
+                (read_fmf_cases, "fmfsolver_cases.csv"),
+                (read_newt_cases, "newtsolver_cases.csv"),
+            ):
+                row = read_current_cases(reader, _INPUTS / filename).iloc[[0]]
+                ids = ["001", "1", 42, "NA", "NaN", "null", "None"]
+                frame = pd.concat([row] * len(ids), ignore_index=True)
+                frame["case_id"] = ids
+                for suffix in (".csv", ".xlsx", ".xlsm"):
+                    with self.subTest(filename=filename, suffix=suffix):
+                        path = Path(directory) / f"cases{suffix}"
+                        _write_case_table(frame, path)
+                        self.assertEqual(
+                            list(map(str, ids)), reader(path).case_id.tolist()
+                        )
+                        for blank in ("", "   "):
+                            _write_case_table(row.assign(case_id=blank), path)
+                            with self.assertRaisesRegex(
+                                InputValidationError, "case_id"
+                            ):
+                                reader(path)
+
+    def test_numeric_excel_ids_keep_their_own_text(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cases.xlsx"
+            for reader, filename in (
+                (read_fmf_cases, "fmfsolver_cases.csv"),
+                (read_newt_cases, "newtsolver_cases.csv"),
+            ):
+                row = read_current_cases(reader, _INPUTS / filename).iloc[[0]]
+                frame = pd.concat([row] * 3, ignore_index=True)
+                frame["case_id"] = pd.Series([1, 1234567890123456, 1.5], dtype=object)
+                _write_case_table(frame, path)
+                with self.subTest(filename=filename):
+                    self.assertEqual(
+                        ["1", "1234567890123456", "1.5"], reader(path).case_id.tolist()
+                    )
+
+    def test_fmf_mixed_modes_keep_optional_numeric_na_tokens_blank(self) -> None:
+        frame = read_current_cases(
+            read_fmf_cases, _INPUTS / "fmfsolver_cases.csv"
+        ).iloc[:2]
+        with tempfile.TemporaryDirectory() as directory:
+            for suffix in (".csv", ".xlsx"):
+                path = Path(directory) / f"mixed{suffix}"
+                _write_case_table(frame, path)
+                expected = read_fmf_cases(path)
+                tokens = frame.fillna(
+                    {"S": "NA", "Ti_K": "NaN", "Mach": "NaN", "Altitude_km": "NA"}
+                )
+                _write_case_table(tokens, path)
+                pd.testing.assert_frame_equal(expected, read_fmf_cases(path))
 
     def test_case_ids_use_one_portable_unicode_and_casefold_policy(self) -> None:
         # Both readers share this validator; one domain owns the matrix.

@@ -876,6 +876,12 @@ class CasesPanel(QtWidgets.QWidget):
         if self.input_path is None or not self.case_rows:
             return
         rows = self.selected_or_all_case_rows()
+        try:
+            self.spec.csv_projection_policy.validate_input_columns(rows[0])
+        except ValueError as exc:
+            self.logln(f"[ERROR] {exc}")
+            QtWidgets.QMessageBox.critical(self, "Invalid Input Columns", str(exc))
+            return
         default_path = default_summary_output_path(self.input_path)
         output_dir = default_path.parent
         output_dir.mkdir(parents=True, exist_ok=True)

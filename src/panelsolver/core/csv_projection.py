@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -55,6 +55,15 @@ class CsvProjectionPolicy:
             )
         object.__setattr__(self, "input_columns", input_columns)
         object.__setattr__(self, "result_columns", result_columns)
+
+    def validate_input_columns(self, columns: Iterable[str]) -> None:
+        """Reject extra input names that would overwrite summary results."""
+        collisions = sorted(set(self.result_columns).intersection(columns))
+        if collisions:
+            raise ContractValueError(
+                "Input columns",
+                f"Rename {collisions}. These names are reserved for Summary CSV results.",
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,12 +141,7 @@ def project_summary_csv(
     ordered_inputs = tuple(name for name in policy.input_columns if name in inputs)
     input_extras = tuple(name for name in inputs if name not in policy.input_columns)
     input_columns = (*ordered_inputs, *input_extras)
-    collisions = set(input_columns) & set(policy.result_columns)
-    if collisions:
-        raise ContractValueError(
-            "project_summary_csv.input_row",
-            f"extra input columns collide with result columns {sorted(collisions)}",
-        )
+    policy.validate_input_columns(input_columns)
 
     supplied = _cell_mapping(run_values, field="project_summary_csv.run_values")
     unexpected = set(supplied) - set(policy.result_columns)

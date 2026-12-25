@@ -114,6 +114,37 @@ class PanelSolverCliTests(unittest.TestCase):
         self.assertIsNone(parse_case_ids([]))
         self.assertIsNone(parse_case_ids([" , "]))
 
+    def test_empty_selector_stops_before_run_or_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "cases.csv"
+            read_current_cases(read_fmf_cases, INPUTS / "fmfsolver_cases.csv").to_csv(
+                path, index=False
+            )
+            with (
+                patch("panelsolver.app.cli.run_and_write_product_cases") as run,
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                status = fmf_main(["-i", str(path), "--cases", " , ", "--plain"])
+            run.assert_not_called()
+            self.assertEqual(1, status)
+            self.assertEqual("Error: No cases selected.", stderr.getvalue().strip())
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_result_columns_stop_before_run_or_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "cases.csv"
+            frame = read_current_cases(read_fmf_cases, INPUTS / "fmfsolver_cases.csv")
+            frame.assign(scope="note", CD=1).to_csv(path, index=False)
+            with (
+                patch("panelsolver.app.cli.run_and_write_product_cases") as run,
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                status = fmf_main(["-i", str(path), "--plain"])
+            run.assert_not_called()
+            self.assertEqual(1, status)
+            self.assertIn("Rename ['CD', 'scope']", stderr.getvalue())
+            self.assertEqual([path], list(path.parent.iterdir()))
+
     def test_argument_errors_and_unknown_cases_keep_exit_boundaries(self) -> None:
         for domain in ("fmf", "hypersonic"):
             for option, value in (

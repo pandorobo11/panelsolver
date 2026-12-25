@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
 
-from panelsolver.core import CaseSignature, CsvProjection
+from panelsolver.core import CaseSignature, CsvProjection, CsvProjectionPolicy
 
 from .examples import ExampleDefinition
 from .output_status import OutputIssue
@@ -343,6 +343,7 @@ class SolverSpec:
     model_id: str
     window_title: str
     domain_name: str
+    csv_projection_policy: CsvProjectionPolicy
     case_columns: tuple[str, ...]
     case_column_presentations: tuple[CaseColumnPresentation, ...]
     preferred_scalars: tuple[str, ...]
